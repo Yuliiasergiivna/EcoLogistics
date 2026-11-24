@@ -69,19 +69,19 @@
                     @Html.AntiForgeryToken()
                     <div class="col-md-3">
                         <label class="form-label small fw-bold text-secondary mb-1">Matériel / Description</label>
-                        <input type="text" name="description" class="form-control form-control-sm" placeholder="Ex: UC / Serveur" required />
+                        <input type="text" name="description" class="form-control form-control-sm"  required />
                     </div>
                     <div class="col-md-3">
                         <label class="form-label small fw-bold text-secondary mb-1">Code "IBGE" *</label>
-                        <input type="text" name="code_IBGE" class="form-control form-control-sm" placeholder="Ex: 20 01 35" required />
+                        <input type="text" name="code_IBGE" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-2">
                         <label class="form-label small fw-bold text-secondary mb-1">Code EURAL *</label>
-                        <input type="text" name="code_EURAL" class="form-control form-control-sm" placeholder="Ex: 20 01 35*" required />
+                        <input type="text" name="code_EURAL" class="form-control form-control-sm" />
                     </div>
                     <div class="col-md-2">
                         <label class="form-label small fw-bold text-secondary mb-1">Traitement (Directive)</label>
-                        <input type="text" name="directive_ref" class="form-control form-control-sm" placeholder="Ex: R12" />
+                        <input type="text" name="directive_ref" class="form-control form-control-sm"  />
                     </div>
                     <div class="col-md-2 d-grid">
                         <button type="submit" class="btn btn-success btn-sm">
@@ -95,7 +95,7 @@
         <div class="card-body p-0">
             <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
                 <table class="table table-hover align-middle mb-0 table-sm">
-                    <thead class="table-light text-uppercase text-secondary" style="font-size: 0.78rem;">
+                    <thead class="table-light text-uppercase text-secondary sticky-top" style="font-size: 0.78rem;">
                         <tr>
                             <th class="ps-4 py-2">Matériel / Description</th>
                             <th class="py-2">Code "IBGE"</th>
@@ -117,7 +117,7 @@
                                     }>
                                     <td class="ps-4 fw-bold text-cf2d">@(string.IsNullOrEmpty(item.Description) ? "—" : item.Description)</td>
                                     <td class="fw-semibold">@(string.IsNullOrEmpty(item.Code_IBGE) ? "—" : item.Code_IBGE)</td>
-                                    <td><span class="badge bg-light text-dark border">@item.Code_EURAL</span></td>
+                                    <td><span class="badge bg-light text-dark border">@(item.Code_EURAL?.Replace(" ", ""))</span></td>
                                     <td class="pe-4 fw-bold">@(string.IsNullOrEmpty(item.Directive_ref) ? "—" : item.Directive_ref)</td>
                                 </tr>
                             }
@@ -143,9 +143,22 @@
             </h5>
 
             <!-- Poisk po vsemu spravochniku -->
-            <form method="get" asp-action="Index" class="d-flex gap-2" style="max-width: 350px; width: 100%;">
+                <form method="get" asp-action="Index" id="officialSearchForm" class="d-flex gap-2" style="max-width: 350px; width: 100%;">
                 <input type="hidden" name="type" value="CodeEURAL" />
-                <input type="text" name="searchString" value="@currentFilter" class="form-control form-control-sm" placeholder="Rechercher un code ou libellé..." />
+                <div class="input-group input-group-sm">
+                    <input type="text"
+                           id="officialSearchForm"
+                           name="searchString" 
+                           value="@currentFilter" 
+                           class="form-control form-control-sm" 
+                           placeholder="Rechercher un code ou libellé..." />
+                        <button type="button" id="clearOfficialSearchForm" 
+                            class=" btn btn-outline-secondary border-start-0 bg-white text-muted @(string.IsNullOrEmpty(currentFilter) ? "d-none" : "")"
+                            title="Effacer la recherche"
+                            aria-label="Effacer la recherche">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                </div>
                 <button type="submit" class="btn btn-cf2d btn-sm px-3"><i class="bi bi-search"></i></button>
             </form>
         </div>
@@ -161,13 +174,13 @@
                             <th class="pe-4 py-2" style="width: 150px;">Directive / Ref</th>
                         </tr>
                     </thead>
-                    <tbody>
+                        <tbody id="officialCatalogBody">
                         @if (Model != null && Model.Any())
                         {
                             foreach (var item in Model)
                             {
                                 <tr>
-                                    <td class="ps-4 fw-bold text-cf2d">@item.Code_EURAL</td>
+                                    <td class="ps-4 fw-bold text-cf2d">@System.Text.RegularExpressions.Regex.Replace(item.Code_EURAL ?? "", @"\s+", "")</td>
                                     <td class="text-muted">@(string.IsNullOrEmpty(item.Code_IBGE) ? "—" : item.Code_IBGE)</td>
                                     <td class="text-dark">@(string.IsNullOrEmpty(item.Description) ? "—" : item.Description)</td>
                                     <td class="pe-4 text-muted">@(string.IsNullOrEmpty(item.Directive_ref) ? "—" : item.Directive_ref)</td>
@@ -189,21 +202,104 @@
         </div>
     </div>
 </div>
-@section Scripts {
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            document.querySelectorAll("tr.eural-row-edit[data-edit-url]").forEach(function (row) {
-                row.addEventListener("click", function (e) {
-                    if (e.target.closest("a, button, form, input")) {
-                        return;
-                    }
-                    const rawUrl = this.getAttribute("data-edit-url");
-                    const url = rawUrl ? rawUrl.replaceAll('"', '').trim() : "";
-                    if (url) {
-                        window.location.href = url;
-                    }
+    @section Scripts {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                // 1. Klik po stroke aktivnykh kodov dlya redaktirovaniya
+                document.querySelectorAll("tr.eural-row-edit[data-edit-url]").forEach(function (row) {
+                    row.addEventListener("click", function (e) {
+                        if (e.target.closest("a, button, form, input")) {
+                            return;
+                        }
+                        const rawUrl = this.getAttribute("data-edit-url");
+                        const url = rawUrl ? rawUrl.replaceAll('"', '').trim() : "";
+                        if (url) {
+                            window.location.href = url;
+                        }
+                    });
                 });
+
+                // 2. Aktivnyy poisk po Catalogue Officiel Complet
+                const searchInput = document.querySelector('input[name="searchString"]');
+                const officialBody = document.getElementById("officialCatalogBody");
+                const searchForm = searchInput ? searchInput.closest("form") : null;
+                const clearSearchBtn = document.getElementById("clearOfficialSearchBtn");
+
+                function toggleClearButton() {
+                    if (!searchInput || !clearSearchBtn) return;
+                    if (searchInput.value.length > 0) {
+                        clearSearchBtn.classList.remove("d-none");
+                    } else {
+                        clearSearchBtn.classList.add("d-none");
+                    }
+                }
+
+                if (clearSearchBtn && searchInput) {
+                    clearSearchBtn.addEventListener("click", function () {
+                        searchInput.value = "";
+                        toggleClearButton();
+                        searchInput.dispatchEvent(new Event("input"));
+                        searchInput.focus();
+                    });
+                }
+                if (searchForm) {
+ 
+                    searchForm.addEventListener("submit", function (e) {
+                        e.preventDefault();
+                        if (searchInput) {
+                            searchInput.dispatchEvent(new Event("input"));
+                        }
+                    });
+                }
+
+                if (searchInput && officialBody) {
+                    const rows = Array.from(officialBody.querySelectorAll("tr"));
+
+                    searchInput.addEventListener("input", function () {
+                        const rawQuery = this.value.toLowerCase().trim();
+                        const compactQuery = rawQuery.replace(/\s+/g, "");
+
+                        let visibleCount = 0;
+
+                        rows.forEach(function (row) {
+                            // Propustit' stroku "Aucun code trouvé" (esli ona odna s colspan)
+                            if (row.dataset.emptyRow === "true") return;
+
+                            const text = row.textContent.toLowerCase();
+                            const compactText = text.replace(/\s+/g, "");
+
+                            const matches =
+                                !rawQuery ||
+                                text.includes(rawQuery) ||
+                                (compactQuery && compactText.includes(compactQuery));
+
+                            row.style.display = matches ? "" : "none";
+                            if (matches) visibleCount++;
+                        });
+
+                        // Pokazat' soobshchenie, esli nichego ne naydeno
+                        let noResultRow = officialBody.querySelector('tr[data-empty-row="true"]');
+                        if (visibleCount === 0 && rows.some(r => r.dataset.emptyRow !== "true")) {
+                            if (!noResultRow) {
+                                noResultRow = document.createElement("tr");
+                                noResultRow.dataset.emptyRow = "true";
+                                noResultRow.innerHTML = `
+                                            <td colspan="4" class="text-center text-muted py-4 small">
+                                                Aucun code correspondant à votre recherche.
+                                            </td>`;
+                                officialBody.appendChild(noResultRow);
+                            }
+                            noResultRow.style.display = "";
+                        } else if (noResultRow) {
+                            noResultRow.style.display = "none";
+                        }
+                    });
+
+                    // Esli pri zagruzke stranitsy uzhe est' CurrentFilter, primenit' filtr srazu
+                    if (searchInput.value.trim()) {
+                        searchInput.dispatchEvent(new Event("input"));
+                    }
+                }
             });
-        });
-    </script>
-}
+        </script>
+    }
