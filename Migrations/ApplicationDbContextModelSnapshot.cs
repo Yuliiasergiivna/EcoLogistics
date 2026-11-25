@@ -432,6 +432,213 @@ namespace EcoLogistics.Migrations
                     b.ToTable("Pays");
                 });
 
+            modelBuilder.Entity("EcoLogistics.Models.Produits.Colis", b =>
+                {
+                    b.Property<int>("Id_colis")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id_colis"));
+
+                    b.Property<bool>("Accord")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Cause_destruction")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Contenant")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Contenu")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Description_dechets")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("EtatHDD")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("HDD")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<bool>("Has_certificat_killdisk")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("Id_divers")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("Id_perso")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("Is_destruction_physique")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("Is_formatage1_passe")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("Is_formatage3_passes")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("Is_simple_formatage")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Materiel")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("S_n_machine")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("TailleHDD")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Type")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.HasKey("Id_colis");
+
+                    b.HasIndex("Id_divers");
+
+                    b.HasIndex("Id_perso");
+
+                    b.ToTable("Colis");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Produits.Produit", b =>
+                {
+                    b.Property<int>("Id_produit")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id_produit"));
+
+                    b.Property<DateTime?>("Created_at")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("Id_client")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int?>("Id_code_DR")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Id_code_EURAL")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Id_colis")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Id_divers")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Id_marque")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Id_poids")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("Id_user")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("Is_deleted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Modele")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int?>("N_palette")
+                        .HasColumnType("int");
+
+                    b.Property<string>("N_serie")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int?>("Quantite")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("Updated_at")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id_produit");
+
+                    b.HasIndex("Id_client");
+
+                    b.HasIndex("Id_code_DR");
+
+                    b.HasIndex("Id_code_EURAL");
+
+                    b.HasIndex("Id_colis");
+
+                    b.HasIndex("Id_divers");
+
+                    b.HasIndex("Id_marque");
+
+                    b.HasIndex("Id_poids");
+
+                    b.HasIndex("Id_user");
+
+                    b.ToTable("Produits");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Produits.ScanPalette", b =>
+                {
+                    b.Property<int>("Id_scan")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id_scan"));
+
+                    b.Property<DateTime?>("Date_debut")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("Date_fin")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("Id_colis")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Id_produit")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("Id_user")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Operateur")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<decimal?>("Poids_scanne")
+                        .HasColumnType("decimal(8,2)")
+                        .HasColumnName("Poids_scanne");
+
+                    b.Property<string>("Remarque")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id_scan");
+
+                    b.HasIndex("Id_colis");
+
+                    b.HasIndex("Id_produit");
+
+                    b.HasIndex("Id_user");
+
+                    b.ToTable("ScanPalettes");
+                });
+
             modelBuilder.Entity("EcoLogistics.Models.UserBlock.Conducteur", b =>
                 {
                     b.Property<int>("Id_conducteur")
@@ -630,6 +837,93 @@ namespace EcoLogistics.Migrations
                     b.Navigation("Pays");
                 });
 
+            modelBuilder.Entity("EcoLogistics.Models.Produits.Colis", b =>
+                {
+                    b.HasOne("EcoLogistics.Models.Catalogues.Divers", "Divers")
+                        .WithMany()
+                        .HasForeignKey("Id_divers");
+
+                    b.HasOne("EcoLogistics.Models.UserBlock.Donnees_perso", "Donnees_Perso")
+                        .WithMany()
+                        .HasForeignKey("Id_perso");
+
+                    b.Navigation("Divers");
+
+                    b.Navigation("Donnees_Perso");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Produits.Produit", b =>
+                {
+                    b.HasOne("EcoLogistics.Models.ClientBlock.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("Id_client");
+
+                    b.HasOne("EcoLogistics.Models.Catalogues.CodeDR", "CodeDR")
+                        .WithMany()
+                        .HasForeignKey("Id_code_DR");
+
+                    b.HasOne("EcoLogistics.Models.Catalogues.CodeEURAL", "CodeEURAL")
+                        .WithMany()
+                        .HasForeignKey("Id_code_EURAL");
+
+                    b.HasOne("EcoLogistics.Models.Produits.Colis", "Colis")
+                        .WithMany("Produits")
+                        .HasForeignKey("Id_colis");
+
+                    b.HasOne("EcoLogistics.Models.Catalogues.Divers", "Divers")
+                        .WithMany()
+                        .HasForeignKey("Id_divers");
+
+                    b.HasOne("EcoLogistics.Models.Catalogues.Marques", "Marques")
+                        .WithMany()
+                        .HasForeignKey("Id_marque");
+
+                    b.HasOne("EcoLogistics.Models.Catalogues.Poids", "Poids")
+                        .WithMany()
+                        .HasForeignKey("Id_poids");
+
+                    b.HasOne("EcoLogistics.Models.UserBlock.User", "User")
+                        .WithMany()
+                        .HasForeignKey("Id_user");
+
+                    b.Navigation("Client");
+
+                    b.Navigation("CodeDR");
+
+                    b.Navigation("CodeEURAL");
+
+                    b.Navigation("Colis");
+
+                    b.Navigation("Divers");
+
+                    b.Navigation("Marques");
+
+                    b.Navigation("Poids");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Produits.ScanPalette", b =>
+                {
+                    b.HasOne("EcoLogistics.Models.Produits.Colis", "Colis")
+                        .WithMany()
+                        .HasForeignKey("Id_colis");
+
+                    b.HasOne("EcoLogistics.Models.Produits.Produit", "Produit")
+                        .WithMany("ScanPalettes")
+                        .HasForeignKey("Id_produit");
+
+                    b.HasOne("EcoLogistics.Models.UserBlock.User", "User")
+                        .WithMany()
+                        .HasForeignKey("Id_user");
+
+                    b.Navigation("Colis");
+
+                    b.Navigation("Produit");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EcoLogistics.Models.UserBlock.Conducteur", b =>
                 {
                     b.HasOne("EcoLogistics.Models.UserBlock.Donnees_perso", "Donnees_perso")
@@ -662,6 +956,16 @@ namespace EcoLogistics.Migrations
                     b.Navigation("AdressesExploitation");
 
                     b.Navigation("PersonnesContact");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Produits.Colis", b =>
+                {
+                    b.Navigation("Produits");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Produits.Produit", b =>
+                {
+                    b.Navigation("ScanPalettes");
                 });
 #pragma warning restore 612, 618
         }

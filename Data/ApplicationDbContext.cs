@@ -1,6 +1,7 @@
 ﻿using EcoLogistics.Models.Catalogues;
 using EcoLogistics.Models.ClientBlock;
 using EcoLogistics.Models.Geo;
+using EcoLogistics.Models.Produits;
 using EcoLogistics.Models.UserBlock;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,6 +32,11 @@ namespace EcoLogistics.Data
         public DbSet<Marques> Marques { get; set; }
         public DbSet<Divers> Divers { get; set; }
         public DbSet<Poids> Poids { get; set; }
+
+        // -- Produits
+        public DbSet<Colis> Colis { get; set; }
+        public DbSet<Produit> Produits { get; set; }
+        public DbSet<ScanPalette> ScanPalettes { get; set; }
 
     }
 }

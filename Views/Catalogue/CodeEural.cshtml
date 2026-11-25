@@ -95,7 +95,7 @@
         <div class="card-body p-0">
             <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
                 <table class="table table-hover align-middle mb-0 table-sm">
-                    <thead class="table-light text-uppercase text-secondary sticky-top" style="font-size: 0.78rem;">
+                    <thead class="table-light text-uppercase text-secondary" style="font-size: 0.78rem; position: sticky; top: 0; z-index: 5; background-color:#f8f9fa;">
                         <tr>
                             <th class="ps-4 py-2">Matériel / Description</th>
                             <th class="py-2">Code "IBGE"</th>
@@ -142,17 +142,17 @@
                 <i class="bi bi-journal-bookmark me-2 text-cf2d"></i>Catalogue Officiel Complet (Informatif)
             </h5>
 
-            <!-- Poisk po vsemu spravochniku -->
+            <!-- Recherche -->
                 <form method="get" asp-action="Index" id="officialSearchForm" class="d-flex gap-2" style="max-width: 350px; width: 100%;">
                 <input type="hidden" name="type" value="CodeEURAL" />
                 <div class="input-group input-group-sm">
                     <input type="text"
-                           id="officialSearchForm"
+                           id="officialSearchInput"
                            name="searchString" 
                            value="@currentFilter" 
-                           class="form-control form-control-sm" 
+                           class="form-control border-end-0" 
                            placeholder="Rechercher un code ou libellé..." />
-                        <button type="button" id="clearOfficialSearchForm" 
+                        <button type="button" id="clearOfficialSearchBtn" 
                             class=" btn btn-outline-secondary border-start-0 bg-white text-muted @(string.IsNullOrEmpty(currentFilter) ? "d-none" : "")"
                             title="Effacer la recherche"
                             aria-label="Effacer la recherche">
@@ -205,7 +205,7 @@
     @section Scripts {
         <script>
             document.addEventListener("DOMContentLoaded", function () {
-                // 1. Klik po stroke aktivnykh kodov dlya redaktirovaniya
+                // 1. 
                 document.querySelectorAll("tr.eural-row-edit[data-edit-url]").forEach(function (row) {
                     row.addEventListener("click", function (e) {
                         if (e.target.closest("a, button, form, input")) {
@@ -219,11 +219,11 @@
                     });
                 });
 
-                // 2. Aktivnyy poisk po Catalogue Officiel Complet
-                const searchInput = document.querySelector('input[name="searchString"]');
+                // 2. Catalogue Officiel Complet
+                const searchInput = document.getElementById("officialSearchInput") || document.querySelector('input[name="searchString"]') ;
+                const clearSearchBtn = document.getElementById("clearOfficialSearchBtn");
                 const officialBody = document.getElementById("officialCatalogBody");
                 const searchForm = searchInput ? searchInput.closest("form") : null;
-                const clearSearchBtn = document.getElementById("clearOfficialSearchBtn");
 
                 function toggleClearButton() {
                     if (!searchInput || !clearSearchBtn) return;
@@ -256,13 +256,14 @@
                     const rows = Array.from(officialBody.querySelectorAll("tr"));
 
                     searchInput.addEventListener("input", function () {
+                        toggleClearButton();
                         const rawQuery = this.value.toLowerCase().trim();
                         const compactQuery = rawQuery.replace(/\s+/g, "");
 
                         let visibleCount = 0;
 
                         rows.forEach(function (row) {
-                            // Propustit' stroku "Aucun code trouvé" (esli ona odna s colspan)
+             
                             if (row.dataset.emptyRow === "true") return;
 
                             const text = row.textContent.toLowerCase();
@@ -277,7 +278,7 @@
                             if (matches) visibleCount++;
                         });
 
-                        // Pokazat' soobshchenie, esli nichego ne naydeno
+                        // 3.
                         let noResultRow = officialBody.querySelector('tr[data-empty-row="true"]');
                         if (visibleCount === 0 && rows.some(r => r.dataset.emptyRow !== "true")) {
                             if (!noResultRow) {
@@ -295,7 +296,8 @@
                         }
                     });
 
-                    // Esli pri zagruzke stranitsy uzhe est' CurrentFilter, primenit' filtr srazu
+                    // 4. CurrentFilter
+                    toggleClearButton();
                     if (searchInput.value.trim()) {
                         searchInput.dispatchEvent(new Event("input"));
                     }

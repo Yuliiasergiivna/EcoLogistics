@@ -190,6 +190,21 @@ namespace EcoLogistics.Controllers
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index), new { type = "CodeEURAL" });
         }
+        //2. Create (GET)
+        [Authorize(Roles = "Admin,Manager")]
+        [HttpGet]
+        public IActionResult Create(string type = "Marques")
+        {
+            if (string.IsNullOrWhiteSpace(type) || !_editableCatalogs.Contains(type))
+                return BadRequest("Ce catalogue est en lecture seule.");
+
+            var model = new CatalogueItemViewModel
+            {
+                CatalogType = type
+            };
+
+            return View(model);
+        }
         // 2. CREATE (POST)
         [Authorize(Roles = "Admin,Manager")]
         [HttpPost]

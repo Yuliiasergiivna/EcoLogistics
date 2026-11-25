@@ -10,7 +10,7 @@ namespace EcoLogistics.ViewModels.Catalogues
         // "Marques", "Divers", "Poids", "CodeEURAL", "CodeDR"
         public string? CatalogType { get; set; }
 
-        [DisplayName("Code / Nom / Désignation :")]
+        [DisplayName("Code / Nom :")]
         public string? Name { get; set; }
 
         [DisplayName("Description :")]
