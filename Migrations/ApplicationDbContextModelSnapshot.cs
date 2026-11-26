@@ -197,9 +197,6 @@ namespace EcoLogistics.Migrations
                     b.Property<int?>("Id_localite")
                         .HasColumnType("int");
 
-                    b.Property<int?>("Id_siege")
-                        .HasColumnType("int");
-
                     b.Property<Guid?>("Id_user")
                         .HasColumnType("char(36)");
 
@@ -241,8 +238,6 @@ namespace EcoLogistics.Migrations
                     b.HasKey("Id_client");
 
                     b.HasIndex("Id_localite");
-
-                    b.HasIndex("Id_siege");
 
                     b.HasIndex("Id_user");
 
@@ -324,7 +319,8 @@ namespace EcoLogistics.Migrations
 
                     b.HasKey("Id_siege");
 
-                    b.HasIndex("Id_client");
+                    b.HasIndex("Id_client")
+                        .IsUnique();
 
                     b.HasIndex("Id_localite");
 
@@ -545,9 +541,6 @@ namespace EcoLogistics.Migrations
                     b.Property<int?>("Id_poids")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("Id_user")
-                        .HasColumnType("char(36)");
-
                     b.Property<bool>("Is_deleted")
                         .HasColumnType("tinyint(1)");
 
@@ -588,8 +581,6 @@ namespace EcoLogistics.Migrations
 
                     b.HasIndex("Id_poids");
 
-                    b.HasIndex("Id_user");
-
                     b.ToTable("Produits");
                 });
 
@@ -621,8 +612,7 @@ namespace EcoLogistics.Migrations
                         .HasColumnType("varchar(100)");
 
                     b.Property<decimal?>("Poids_scanne")
-                        .HasColumnType("decimal(8,2)")
-                        .HasColumnName("Poids_scanne");
+                        .HasColumnType("decimal(8,2)");
 
                     b.Property<string>("Remarque")
                         .HasMaxLength(100)
@@ -773,17 +763,11 @@ namespace EcoLogistics.Migrations
                         .WithMany()
                         .HasForeignKey("Id_localite");
 
-                    b.HasOne("EcoLogistics.Models.ClientBlock.SiegeSociale", "SiegeSociale")
-                        .WithMany()
-                        .HasForeignKey("Id_siege");
-
                     b.HasOne("EcoLogistics.Models.UserBlock.User", "User")
                         .WithMany()
                         .HasForeignKey("Id_user");
 
                     b.Navigation("Localite");
-
-                    b.Navigation("SiegeSociale");
 
                     b.Navigation("User");
                 });
@@ -808,8 +792,8 @@ namespace EcoLogistics.Migrations
             modelBuilder.Entity("EcoLogistics.Models.ClientBlock.SiegeSociale", b =>
                 {
                     b.HasOne("EcoLogistics.Models.ClientBlock.Client", "Client")
-                        .WithMany()
-                        .HasForeignKey("Id_client")
+                        .WithOne("SiegeSociale")
+                        .HasForeignKey("EcoLogistics.Models.ClientBlock.SiegeSociale", "Id_client")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -859,11 +843,11 @@ namespace EcoLogistics.Migrations
                         .HasForeignKey("Id_client");
 
                     b.HasOne("EcoLogistics.Models.Catalogues.CodeDR", "CodeDR")
-                        .WithMany()
+                        .WithMany("Produits")
                         .HasForeignKey("Id_code_DR");
 
                     b.HasOne("EcoLogistics.Models.Catalogues.CodeEURAL", "CodeEURAL")
-                        .WithMany()
+                        .WithMany("Produits")
                         .HasForeignKey("Id_code_EURAL");
 
                     b.HasOne("EcoLogistics.Models.Produits.Colis", "Colis")
@@ -871,20 +855,16 @@ namespace EcoLogistics.Migrations
                         .HasForeignKey("Id_colis");
 
                     b.HasOne("EcoLogistics.Models.Catalogues.Divers", "Divers")
-                        .WithMany()
+                        .WithMany("Produits")
                         .HasForeignKey("Id_divers");
 
                     b.HasOne("EcoLogistics.Models.Catalogues.Marques", "Marques")
-                        .WithMany()
+                        .WithMany("Produits")
                         .HasForeignKey("Id_marque");
 
                     b.HasOne("EcoLogistics.Models.Catalogues.Poids", "Poids")
-                        .WithMany()
+                        .WithMany("Produits")
                         .HasForeignKey("Id_poids");
-
-                    b.HasOne("EcoLogistics.Models.UserBlock.User", "User")
-                        .WithMany()
-                        .HasForeignKey("Id_user");
 
                     b.Navigation("Client");
 
@@ -899,8 +879,6 @@ namespace EcoLogistics.Migrations
                     b.Navigation("Marques");
 
                     b.Navigation("Poids");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("EcoLogistics.Models.Produits.ScanPalette", b =>
@@ -951,11 +929,38 @@ namespace EcoLogistics.Migrations
                     b.Navigation("Donnees_perso");
                 });
 
+            modelBuilder.Entity("EcoLogistics.Models.Catalogues.CodeDR", b =>
+                {
+                    b.Navigation("Produits");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Catalogues.CodeEURAL", b =>
+                {
+                    b.Navigation("Produits");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Catalogues.Divers", b =>
+                {
+                    b.Navigation("Produits");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Catalogues.Marques", b =>
+                {
+                    b.Navigation("Produits");
+                });
+
+            modelBuilder.Entity("EcoLogistics.Models.Catalogues.Poids", b =>
+                {
+                    b.Navigation("Produits");
+                });
+
             modelBuilder.Entity("EcoLogistics.Models.ClientBlock.Client", b =>
                 {
                     b.Navigation("AdressesExploitation");
 
                     b.Navigation("PersonnesContact");
+
+                    b.Navigation("SiegeSociale");
                 });
 
             modelBuilder.Entity("EcoLogistics.Models.Produits.Colis", b =>

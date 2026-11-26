@@ -297,7 +297,7 @@ namespace EcoLogistics.Controllers
                             Presentation = model.Presentation,
                             Id_user = model.Id_user,
                             Id_localite = model.Id_localite,
-                            Id_siege = siege?.Id_siege,
+                            SiegeSociale = siege,
                             Created_at = DateTime.Now
                         };
 
@@ -460,12 +460,12 @@ namespace EcoLogistics.Controllers
                         {
                             // Si l'utilisateur a complètement effacé les données du siège social
                             _context.SiegeSociales.Remove(client.SiegeSociale);
-                            client.Id_siege = null;
+                            client.SiegeSociale = null;
                         }
                     }
                     else if (hasSiegeInput)
                     {
-                        var newSiege = new SiegeSociale
+                        client.SiegeSociale = new SiegeSociale
                         {
                             Raison_sociale = model.Siege_Raison_sociale,
                             Rue = model.Siege_Rue,
@@ -474,9 +474,6 @@ namespace EcoLogistics.Controllers
                             Secteur_activite = model.Siege_Secteur_activite,
                             Id_localite = model.Siege_Id_localite
                         };
-                        _context.SiegeSociales.Add(newSiege);
-                        await _context.SaveChangesAsync();
-                        client.Id_siege = newSiege.Id_siege;
                     }
 
                     // 2. Contact Principal

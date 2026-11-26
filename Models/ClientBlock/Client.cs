@@ -68,9 +68,7 @@ namespace EcoLogistics.Models.ClientBlock
         public Guid? Id_user { get; set; }
         [ForeignKey("Id_user")]
         public User? User {  get; set; }
-        [ScaffoldColumn(false)]
-        public int? Id_siege { get; set; }
-        [ForeignKey("Id_siege")]
+
         public SiegeSociale? SiegeSociale { get; set; }
 
        

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel;
+﻿using EcoLogistics.Models.Produits;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -16,9 +17,6 @@ namespace EcoLogistics.Models.Catalogues
         [Column("Poids", TypeName ="decimal(8,2)")]
         public decimal? Poids_valeur { get; set; }
 
-        //[ScaffoldColumn(false)]
-        //public int? Id_produit { get; set; }
-        //[ForeignKey("Id_produit")]
-        //public Produit? Produit { get; set; }
+        public ICollection<Produit> Produits { get; set; } = new List<Produit>();
     }
 }

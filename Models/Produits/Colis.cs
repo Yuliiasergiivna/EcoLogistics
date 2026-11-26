@@ -11,7 +11,7 @@ namespace EcoLogistics.Models.Produits
         [Key]
         [ScaffoldColumn(false)]
         public int Id_colis { get; set; }
-        [DisplayName("Contenant ")]
+        [DisplayName("Contenant")]
         [MaxLength(60, ErrorMessage ="Le contenu maximal ne peut pas dépasser 60 caractères")]
         public string? Contenant {  get; set; }
         [DisplayName("Contenu")]

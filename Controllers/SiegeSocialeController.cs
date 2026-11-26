@@ -124,12 +124,28 @@ namespace EcoLogistics.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(SiegeSocialeViewModel model)
         {
+            Client? client = null;
+            if (!model.Id_client.HasValue)
+            {
+                ModelState.AddModelError(nameof(model.Id_client), "Un client doit être associé au siège social.");
+            }
+            else
+            {
+                client = await _context.Clients.FindAsync(model.Id_client.Value);
+                if (client == null)
+                {
+                    ModelState.AddModelError(nameof(model.Id_client), "Le client sélectionné est introuvable.");
+                }
+            }
+
             if (ModelState.IsValid)
             {
                 try
                 {
                     var siege = new SiegeSociale
                     {
+                        Id_client = client!.Id_client,
+                        //Client = client,
                         Raison_sociale = model.Raison_sociale?.Trim(),
                         Rue = model.Siege_Rue?.Trim(),
                         Numero = model.Siege_Num?.Trim(),
@@ -140,18 +156,7 @@ namespace EcoLogistics.Controllers
                     _context.SiegeSociales.Add(siege);
                     await _context.SaveChangesAsync();
 
-                    if (model.Id_client.HasValue)
-                    {
-                        var client = await _context.Clients.FindAsync(model.Id_client.Value);
-                        if (client != null)
-                        {
-                            client.Id_siege = siege.Id_siege;
-                            await _context.SaveChangesAsync();
-                        }
-                        return RedirectToAction("Details", "Client", new { id = model.Id_client.Value });
-                    }
-
-                    return RedirectToAction(nameof(Index), new { id = siege.Id_siege });
+                    return RedirectToAction("Details", "Client", new { id = client.Id_client });
                 }
                 catch (Exception)
                 {
@@ -170,12 +175,17 @@ namespace EcoLogistics.Controllers
             var siege = await _context.SiegeSociales.FindAsync(id);
             if (siege == null) return NotFound();
 
-            var client = clientId.HasValue ? await _context.Clients.FindAsync(clientId.Value) : await _context.Clients.FirstOrDefaultAsync(c => c.Id_siege == id);
+            var client = clientId.HasValue
+                ? await _context.Clients.FindAsync(clientId.Value)
+                : await _context.SiegeSociales
+                    .Where(s => s.Id_siege == id)
+                    .Select(s => s.Client)
+                    .FirstOrDefaultAsync();
 
             var model = new SiegeSocialeViewModel
             {
                 Id_siege = siege.Id_siege,
-                Id_client = clientId,
+                Id_client = client?.Id_client,
                 Nom_entreprise = client?.Nom_entreprise,
                 Raison_sociale = siege.Raison_sociale,
                 Siege_Rue = siege.Rue,
@@ -204,11 +214,11 @@ namespace EcoLogistics.Controllers
                         .FirstOrDefaultAsync(c => c.Id_siege == id);
                     if (siege != null)
                     {
-                        siege.Raison_sociale = model.Raison_sociale;
-                        siege.Rue = model.Siege_Rue;
-                        siege.Numero = model.Siege_Num;
-                        siege.Site_internet = model.Site_internet;
-                        siege.Secteur_activite = model.Secteur_activite;
+                        siege.Raison_sociale = model.Raison_sociale?.Trim();
+                        siege.Rue = model.Siege_Rue?.Trim();
+                        siege.Numero = model.Siege_Num?.Trim();
+                        siege.Site_internet = model.Site_internet?.Trim();
+                        siege.Secteur_activite = model.Secteur_activite?.Trim();
                         siege.Id_localite = model.Id_localite;
 
                         _context.Update(siege);
@@ -218,7 +228,7 @@ namespace EcoLogistics.Controllers
                             return RedirectToAction("Details", "Client", new { id = model.Id_client.Value });
                         }
                     }
-                    return RedirectToAction(nameof(Index), new { id = model.Id_siege});
+                    return RedirectToAction(nameof(Index));
                 }
                 catch(Exception) 
                 {
@@ -236,10 +246,17 @@ namespace EcoLogistics.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id, Guid? clientId)
         {
-            var siege = await _context.SiegeSociales.FindAsync(id);
+            var siege = await _context.SiegeSociales
+                .Include(s => s.Client)
+                .FirstOrDefaultAsync(s => s.Id_siege == id);
+
             if (siege != null)
             {
-                var siegeId = siege.Id_siege;
+                if (siege.Client != null)
+                {
+                    siege.Client.SiegeSociale = null;
+                }
+
                 _context.SiegeSociales.Remove(siege);
                 await _context.SaveChangesAsync();
             }

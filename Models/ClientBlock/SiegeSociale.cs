@@ -10,6 +10,7 @@ namespace EcoLogistics.Models.ClientBlock
         [Key]
         [ScaffoldColumn(false)]
         public int Id_siege { get; set; }
+        [ScaffoldColumn(false)]
         public Guid Id_client { get; set; }
         [ForeignKey("Id_client")]
         public Client? Client { get; set; }

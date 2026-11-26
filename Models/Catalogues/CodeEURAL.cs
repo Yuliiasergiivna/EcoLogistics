@@ -1,6 +1,7 @@
-﻿using System.ComponentModel;
+﻿using EcoLogistics.Models.Produits;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+
 
 namespace EcoLogistics.Models.Catalogues
 {
@@ -22,10 +23,6 @@ namespace EcoLogistics.Models.Catalogues
         [MaxLength(255, ErrorMessage = "La direcive ne peut pas dépasser 255 caractères")]
         public string? Directive_ref { get; set; }
         public bool IsActive { get; set; } = false;
-
-        //[ScaffoldColumn(false)]
-        //public int? Id_produit { get; set; }
-        //[ForeignKey("Id_produit")]
-        //public Produit? Produit { get; set; }
+        public ICollection<Produit> Produits { get; set; } = new List<Produit>();
     }
 }

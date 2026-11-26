@@ -1,5 +1,7 @@
-﻿using System.ComponentModel;
+﻿using EcoLogistics.Models.Produits;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+
 
 namespace EcoLogistics.Models.Catalogues
 {
@@ -15,9 +17,6 @@ namespace EcoLogistics.Models.Catalogues
         [MaxLength(255, ErrorMessage ="La description ne peut pas dépasser 255 caractères")]
         public string? Description { get; set; }
 
-        //[ScaffoldColumn(false)]
-        //public int? Id_produit { get; set; }
-        //[ForeignKey("Id_produit")]
-        //public Produit? Produit { get; set; }
+        public ICollection<Produit> Produits { get; set; } = new List<Produit>();
     }
 }

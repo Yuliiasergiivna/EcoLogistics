@@ -15,7 +15,7 @@ namespace EcoLogistics.Models.Produits
         [MaxLength(100, ErrorMessage = "Le nom d'operateur ne peut pas dépasser 100 caractères")]
         public string? Operateur { get; set; }
         [DisplayName("Poids scanné")]
-        [Column("Poids_scanne", TypeName = "decimal(8,2)")]
+        [Column( TypeName = "decimal(8,2)")]
         public decimal? Poids_scanne { get; set; }
         [DisplayName("Remarque")]
         [MaxLength(100, ErrorMessage ="Le remarque ne peut pas dépasser 100 caractères")]

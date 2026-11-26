@@ -1,6 +1,5 @@
 ﻿using EcoLogistics.Models.Catalogues;
 using EcoLogistics.Models.ClientBlock;
-using EcoLogistics.Models.UserBlock;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -36,10 +35,6 @@ namespace EcoLogistics.Models.Produits
         public bool Is_deleted { get; set; }
 
         //Clés étrangères et propriétés de navigation
-        [ScaffoldColumn(false)]
-        public Guid? Id_user { get; set; }
-        [ForeignKey("Id_user")]
-        public User? User {  get; set; }
 
         [ScaffoldColumn(false)]
         public Guid? Id_client { get; set; }
