@@ -1,0 +1,402 @@
+﻿using EcoLogistics.Data;
+using EcoLogistics.Models.Produits;
+using EcoLogistics.ViewModels.Produits;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace EcoLogistics.Controllers
+{
+    [Authorize]
+    public class ProduitController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+
+        public ProduitController(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+        // GET: Index
+        public async Task<IActionResult> Index(string? searchString, Guid? idClient, int? idMarque, int? idCodeEural, bool includeDeleted=false)
+        {
+            var query = _context.Produits
+                .AsNoTracking()
+                .Include(p => p.Client)
+                .Include(p => p.Colis)
+                .Include(p => p.CodeEURAL)
+                .Include(p => p.CodeDR)
+                .Include(p => p.Marques)
+                .Include(p => p.Poids)
+                .Include(p => p.Divers)
+                .AsQueryable();
+
+            if(!includeDeleted)
+            {
+                query = query.Where(p => !p.Is_deleted);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchString))
+            {
+                searchString = searchString.Trim();
+                query = query.Where(p =>
+                    (p.Modele != null && p.Modele.Contains(searchString)) ||
+                    (p.N_serie != null && p.N_serie.Contains(searchString)) ||
+                    (p.Notes != null && p.Notes.Contains(searchString)) ||
+                    (p.Marques != null && p.Marques.Nom_marque != null && p.Marques.Nom_marque.Contains(searchString)) ||
+                    (p.CodeEURAL != null && p.CodeEURAL.Code_EURAL != null && p.CodeEURAL.Code_EURAL.Contains(searchString))
+                );
+            }
+
+            if(idClient.HasValue)
+            {
+                query = query.Where(p => p.Id_client == idClient.Value);
+            }
+
+            if(idMarque.HasValue)
+            {
+                query = query.Where(p => p.Id_marque == idMarque.Value);
+            }
+
+            if(idCodeEural.HasValue)
+            {
+                query = query.Where(p => p.Id_code_EURAL == idCodeEural.Value);
+            }
+
+            var items = await query
+                .OrderByDescending(p =>p.Id_produit)
+                .Select(p => new ProduitListViewModel
+                {
+                    Id_produit = p.Id_produit,
+                    Modele = p.Modele,
+                    N_serie = p.N_serie,
+                    Quantite = p.Quantite,
+                    N_palette = p.N_palette,
+                    Notes = p.Notes,
+                    Created_at = p.Created_at,
+                    Updated_at = p.Updated_at,
+                    Is_deleted = p.Is_deleted,
+                    Id_client = p.Id_client,
+                    Client_nom = p.Client != null ? p.Client.Nom_entreprise : null,
+                    Id_colis = p.Id_colis,
+                    Colis_label = p.Colis != null ? $"{p.Colis.Contenant}/{p.Colis.Contenu}".Trim(' ','/') : null,
+                    Id_code_EURAL = p.Id_code_EURAL,
+                    Code_EURAL = p.CodeEURAL != null ? p.CodeEURAL.Code_EURAL : null,
+                    Id_code_DR = p.Id_code_DR,
+                    Code_DR = p.CodeDR != null ? p.CodeDR.Code_DR : null,
+                    Id_marque = p.Id_marque,
+                    Marque_nom = p.Marques != null ? p.Marques.Nom_marque : null,
+                    Id_poids = p.Id_poids,
+                    Poids_label = p.Poids != null ? p.Poids.Designation: null,
+                    Id_divers = p.Id_divers,
+                    Divers_nom = p.Divers != null ? p.Divers.Nom : null
+                })
+                .ToListAsync();
+
+            return View(items);
+        }
+        // GET: Details
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var produit = await _context.Produits
+                .AsNoTracking()
+                .Include(p => p.Client)
+                .Include(p => p.Colis)
+                .Include(p => p.CodeEURAL)
+                .Include(p => p.CodeDR)
+                .Include(p => p.Marques)
+                .Include(p => p.Poids)
+                .Include(p => p.Divers)
+                .FirstOrDefaultAsync(m => m.Id_produit == id);
+
+            if(produit == null)
+            {
+                return NotFound();
+            }
+
+            var vm = new ProduitListViewModel
+            {
+                Id_produit = produit.Id_produit,
+                Modele = produit.Modele,
+                N_serie = produit.N_serie,
+                Quantite = produit.Quantite,
+                N_palette = produit.N_palette,
+                Notes = produit.Notes,
+                Created_at = produit.Created_at,
+                Updated_at = produit.Updated_at,
+                Is_deleted = produit.Is_deleted,
+                Id_client = produit.Id_client,
+                Client_nom = produit.Client?.Nom_entreprise,
+                Id_colis = produit.Id_colis,
+                Colis_label = produit.Colis != null ? $"{produit.Colis.Contenant}/{produit.Colis.Contenu}".Trim(' ', '/') : null,
+                Id_code_EURAL = produit.Id_code_EURAL,
+                Code_EURAL = produit.CodeEURAL?.Code_EURAL,
+                Id_code_DR = produit.Id_code_DR,
+                Code_DR = produit.CodeDR?.Code_DR,
+                Id_marque = produit.Id_marque,
+                Marque_nom = produit.Marques?.Nom_marque,
+                Id_poids = produit.Id_poids,
+                Poids_label = produit.Poids?.Designation,
+                Id_divers = produit.Id_divers,
+                Divers_nom = produit.Divers?.Nom
+            };
+            return View(vm);
+        }
+        // GET: Create
+        [Authorize(Roles = "Admin, Manager")]
+        public async Task<IActionResult> Create()
+        {
+            var vm = new ProduitFormViewModel();
+            await PopulateSelectListsAsync(vm);
+            return View(vm);
+        }
+
+        // POST: Create
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin, Manager")]
+        public async Task<IActionResult> Create(ProduitFormViewModel vm)
+        {
+            if (!ModelState.IsValid)
+            {
+                await PopulateSelectListsAsync(vm);
+                return View(vm);
+            }
+
+            var now = DateTime.Now;
+            var produit = new Produit
+                {
+                    Modele = vm.Modele,
+                    N_serie = vm.N_serie,
+                    Quantite = vm.Quantite,
+                    N_palette = vm.N_palette,
+                    Notes = vm.Notes,
+                    Created_at = now,
+                    Updated_at = now,
+                    Is_deleted = false,
+                    Id_client = vm.Id_client,
+                    Id_colis = vm.Id_colis,
+                    Id_code_EURAL = vm.Id_code_EURAL,
+                    Id_code_DR = vm.Id_code_DR,
+                    Id_marque = vm.Id_marque,
+                    Id_poids = vm.Id_poids,
+                    Id_divers = vm.Id_divers
+                };
+                _context.Produits.Add(produit);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            
+        }
+
+        // GET: Edit
+        [Authorize(Roles = "Admin, Manager")]
+        public async Task<IActionResult> Edit(int? id)
+        {
+
+            if(id == null)
+            {
+                return NotFound();
+            }
+
+            var produit = await _context.Produits.FindAsync(id);
+            if (produit == null)
+            {
+                return NotFound();
+            }
+
+            var vm = new ProduitFormViewModel
+            {
+                Id_produit = produit.Id_produit,
+                Modele = produit.Modele,
+                N_serie = produit.N_serie,
+                Quantite = produit.Quantite,
+                N_palette = produit.N_palette,
+                Notes = produit.Notes,
+                Id_client = produit.Id_client,
+                Id_colis = produit.Id_colis,
+                Id_code_EURAL = produit.Id_code_EURAL,
+                Id_code_DR = produit.Id_code_DR,
+                Id_marque = produit.Id_marque,
+                Id_poids = produit.Id_poids,
+                Id_divers = produit.Id_divers
+            };
+
+            await PopulateSelectListsAsync(vm);
+            return View(vm);
+        }
+
+        // POST: Edit
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin, Manager")]
+
+        public async Task<IActionResult> Edit(int id, ProduitFormViewModel vm)
+        {
+            if (id != vm.Id_produit)
+            {
+                return NotFound();
+            }
+            if (!ModelState.IsValid)
+            {
+                await PopulateSelectListsAsync(vm);
+                return View(vm);
+            }
+
+                var produit = await _context.Produits.FindAsync(id);
+                if (produit == null)
+                {
+                    return NotFound();
+                }
+                produit.Modele = vm.Modele;
+                produit.N_serie = vm.N_serie;
+                produit.Quantite = vm.Quantite;
+                produit.N_palette = vm.N_palette;
+                produit.Notes = vm.Notes;
+                produit.Updated_at = DateTime.Now;
+                produit.Id_client = vm.Id_client;
+                produit.Id_colis = vm.Id_colis;
+                produit.Id_code_EURAL = vm.Id_code_EURAL;
+                produit.Id_code_DR = vm.Id_code_DR;
+                produit.Id_marque = vm.Id_marque;
+                produit.Id_poids = vm.Id_poids;
+                produit.Id_divers = vm.Id_divers;
+
+                //_context.Update(produit);
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            
+        }
+
+        // GET: Delete
+        [Authorize(Roles = "Admin, Manager")]
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var produit = await _context.Produits
+                .AsNoTracking()
+                .Include(p => p.Client)
+                .Include(p => p.Marques)
+                .Include(p => p.CodeEURAL)
+                .FirstOrDefaultAsync(m => m.Id_produit == id);
+
+            if (produit == null)
+            {
+                return NotFound();
+            }
+
+            var vm = new ProduitListViewModel
+            {
+                Id_produit = produit.Id_produit,
+                Modele = produit.Modele,
+                N_serie = produit.N_serie,
+                Quantite = produit.Quantite,
+                N_palette = produit.N_palette,
+                Notes = produit.Notes,
+                Is_deleted = produit.Is_deleted,
+                Client_nom = produit.Client?.Nom_entreprise,
+                Marque_nom = produit.Marques?.Nom_marque,
+                Code_EURAL = produit.CodeEURAL?.Code_EURAL
+            };
+
+            return View(vm);
+        }
+
+        // POST: Delete 
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin, Manager")]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var produit = await _context.Produits.FindAsync(id);
+            if (produit != null)
+            {
+                produit.Is_deleted = true;
+                produit.Updated_at = DateTime.Now;
+                await _context.SaveChangesAsync();
+            }
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task PopulateSelectListsAsync(ProduitFormViewModel vm)
+        {
+            vm.ClientList = await _context.Clients
+                .AsNoTracking()
+                .OrderBy(c => c.Nom_entreprise)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id_client.ToString(),
+                    Text = c.Nom_entreprise ?? string.Empty
+                })
+                .ToListAsync();
+
+            vm.ColisList = await _context.Colis
+                .AsNoTracking()
+                .OrderByDescending(c => c.Id_colis)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id_colis.ToString(),
+                    Text = $"{c.Contenant}/{c.Contenu}".Trim(' ', '/')
+                })
+                .ToListAsync();
+
+            vm.CodeDRList = await _context.CodeDRs
+                .AsNoTracking()
+                .OrderBy(c => c.Code_DR)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id_code_DR.ToString(),
+                    Text = c.Code_DR ?? string.Empty
+                })
+                .ToListAsync();
+
+            vm.CodeEURALList = await _context.CodeEURALs
+                .AsNoTracking()
+                .OrderBy(c => c.Code_EURAL)
+                .Select(c => new SelectListItem
+                {
+                    Value = c.Id_code_EURAL.ToString(),
+                    Text = c.Code_EURAL ?? string.Empty
+                })
+                .ToListAsync();
+
+            vm.MarqueList = await _context.Marques
+                .AsNoTracking()
+                .OrderBy(m => m.Nom_marque)
+                .Select(m => new SelectListItem
+                {
+                    Value = m.Id_marque.ToString(),
+                    Text = m.Nom_marque ?? string.Empty
+                })
+                .ToListAsync();
+
+            vm.PoidsList = await _context.Poids
+                .AsNoTracking()
+                .OrderBy(p => p.Designation)
+                .Select(p => new SelectListItem
+                {
+                    Value = p.Id_poids.ToString(),
+                    Text = p.Designation ?? string.Empty
+                })
+                .ToListAsync();
+
+            vm.DiversList = await _context.Divers
+                .AsNoTracking()
+                .OrderBy(d => d.Nom)
+                .Select(d => new SelectListItem
+                {
+                    Value = d.Id_divers.ToString(),
+                    Text = d.Nom ?? string.Empty
+                })
+                .ToListAsync();
+        }
+    }
+}
