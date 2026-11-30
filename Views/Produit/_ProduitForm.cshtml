@@ -1,0 +1,91 @@
+﻿@model EcoLogistics.ViewModels.Produits.ProduitFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Modele" class="form-label"></label>
+        <input asp-for="Modele" class="form-control" />
+        <span asp-validation-for="Modele" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="N_serie" class="form-label"></label>
+        <input asp-for="N_serie" class="form-control" />
+        <span asp-validation-for="N_serie" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Id_client" class="form-label">@Html.DisplayNameFor(m => m.ClientList)</label>
+        <select asp-for="Id_client" asp-items="Model.ClientList" class="form-select">
+            <option value="">-- Sélectionner un client --</option>
+        </select>
+        <span asp-validation-for="Id_client" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Id_marque" class="form-label">@Html.DisplayNameFor(m => m.MarqueList)</label>
+        <select asp-for="Id_marque" asp-items="Model.MarqueList" class="form-select">
+            <option value="">-- Sélectionner une marque --</option>
+        </select>
+        <span asp-validation-for="Id_marque" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Id_colis" class="form-label">@Html.DisplayNameFor(m => m.ColisList)</label>
+        <select asp-for="Id_colis" asp-items="Model.ColisList" class="form-select">
+            <option value="">-- Sélectionner un colis --</option>
+        </select>
+        <span asp-validation-for="Id_colis" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-3">
+        <label asp-for="Id_code_EURAL" class="form-label">@Html.DisplayNameFor(m => m.CodeEURALList)</label>
+        <select asp-for="Id_code_EURAL" asp-items="Model.CodeEURALList" class="form-select">
+            <option value="">-- Code EURAL --</option>
+        </select>
+        <span asp-validation-for="Id_code_EURAL" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-3">
+        <label asp-for="Id_code_DR" class="form-label">@Html.DisplayNameFor(m => m.CodeDRList)</label>
+        <select asp-for="Id_code_DR" asp-items="Model.CodeDRList" class="form-select">
+            <option value="">-- Code DR --</option>
+        </select>
+        <span asp-validation-for="Id_code_DR" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Quantite" class="form-label"></label>
+        <input asp-for="Quantite" type="number" min="0" step="1" class="form-control" />
+        <span asp-validation-for="Quantite" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="N_palette" class="form-label"></label>
+        <input asp-for="N_palette" type="number" min="0" step="1" class="form-control" />
+        <span asp-validation-for="N_palette" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Id_poids" class="form-label">@Html.DisplayNameFor(m => m.PoidsList)</label>
+        <select asp-for="Id_poids" asp-items="Model.PoidsList" class="form-select">
+            <option value="">-- Sélectionner un poids --</option>
+        </select>
+        <span asp-validation-for="Id_poids" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Id_divers" class="form-label">@Html.DisplayNameFor(m => m.DiversList)</label>
+        <select asp-for="Id_divers" asp-items="Model.DiversList" class="form-select">
+            <option value="">-- Sélectionner divers --</option>
+        </select>
+        <span asp-validation-for="Id_divers" class="text-danger"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" rows="3" class="form-control"></textarea>
+        <span asp-validation-for="Notes" class="text-danger"></span>
+    </div>
+</div>

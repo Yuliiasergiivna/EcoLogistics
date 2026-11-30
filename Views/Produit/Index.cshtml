@@ -1,0 +1,111 @@
+﻿@model IEnumerable<EcoLogistics.ViewModels.Produits.ProduitListViewModel>
+
+@{
+    ViewData["Title"] = "Produits";
+    var isAdminOrManager = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var searchString = Context.Request.Query["searchString"].ToString();
+    var includeDeleted = Context.Request.Query["includeDeleted"].ToString().Equals("true", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+        <h1 class="h3 mb-0 text-cf2d fw-bold">Gestion des Produits</h1>
+        @if (isAdminOrManager)
+        {
+            <a asp-action="Create" class="btn btn-cf2d shadow-sm">
+                <i class="bi bi-plus-lg"></i> Nouveau produit
+            </a>
+        }
+    </div>
+
+    <form asp-action="Index" method="get" class="row g-2 mb-3">
+        <div class="col-md-5">
+            <input type="text" name="searchString" value="@searchString" class="form-control"
+                   placeholder="Rechercher (modèle, n° série, marque, code EURAL, notes)..." />
+        </div>
+        <div class="col-md-3 d-flex align-items-center">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="includeDeleted" value="true" id="includeDeletedCheck" @(includeDeleted ? "checked" : null) />
+                <label class="form-check-label" for="includeDeletedCheck">Inclure supprimés</label>
+            </div>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-cf2d"><i class="bi bi-search me-1">Filtrer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary text-dark border">Réinitialiser</a>
+        </div>
+    </form>
+
+    <div class="card cf2d-card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-cf2d-header">
+                    <tr>
+
+                        <th>Modèle</th>
+                        <th>N° série</th>
+                        <th>Client</th>
+                        <th>Marque</th>
+                        <th>Colis</th>
+                        <th>Code EURAL</th>
+                        <th>Code DR</th>
+                        <th>Quantité</th>
+                        <th>Palette</th>
+                        <th>Poids</th>
+                        <th>Divers</th>
+                        <th>Statut</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="13" class="text-center text-muted py-4">Aucun produit trouvé.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            <tr class="shadow-hover @(item.Is_deleted ? "table-secondary text-muted" : "")">
+  
+                                <td>@item.Modele</td>
+                                <td>@item.N_serie</td>
+                                <td>@item.Client_nom</td>
+                                <td>@item.Marque_nom</td>
+                                <td>@item.Colis_label</td>
+                                <td>@item.Code_EURAL</td>
+                                <td>@item.Code_DR</td>
+                                <td>@item.Quantite</td>
+                                <td>@item.N_palette</td>
+                                <td>@item.Poids_label</td>
+                                <td>@item.Divers_nom</td>
+                                <td>
+                                    @if (item.Is_deleted)
+                                    {
+                                        <span class="badge bg-danger">Supprimé</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Details" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-cf2d">Détails</a>
+                                    @if (isAdminOrManager)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-warning">Modifier</a>
+                                        @if (!item.Is_deleted)
+                                        {
+                                            <a asp-action="Delete" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-danger">Supprimer</a>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

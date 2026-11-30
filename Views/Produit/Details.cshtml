@@ -1,0 +1,70 @@
+﻿@model EcoLogistics.ViewModels.Produits.ProduitListViewModel
+
+@{
+    ViewData["Title"] = "Détails du produit";
+    var isAdminOrManager = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<div class="container px-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Produit #@Model.Id_produit</h1>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" class="btn btn-secondary">Retour à la liste</a>
+            @if (isAdminOrManager)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id_produit" class="btn btn-warning">Modifier</a>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Modèle</dt>
+                <dd class="col-sm-9">@Model.Modele</dd>
+
+                <dt class="col-sm-3">Numéro de série</dt>
+                <dd class="col-sm-9">@Model.N_serie</dd>
+
+                <dt class="col-sm-3">Client</dt>
+                <dd class="col-sm-9">@Model.Client_nom</dd>
+
+                <dt class="col-sm-3">Marque</dt>
+                <dd class="col-sm-9">@Model.Marque_nom</dd>
+
+                <dt class="col-sm-3">Colis</dt>
+                <dd class="col-sm-9">@Model.Colis_label</dd>
+
+                <dt class="col-sm-3">Code EURAL</dt>
+                <dd class="col-sm-9">@Model.Code_EURAL</dd>
+
+                <dt class="col-sm-3">Code DR</dt>
+                <dd class="col-sm-9">@Model.Code_DR</dd>
+
+                <dt class="col-sm-3">Quantité</dt>
+                <dd class="col-sm-9">@Model.Quantite</dd>
+
+                <dt class="col-sm-3">N° palette</dt>
+                <dd class="col-sm-9">@Model.N_palette</dd>
+
+                <dt class="col-sm-3">Poids</dt>
+                <dd class="col-sm-9">@Model.Poids_label</dd>
+
+                <dt class="col-sm-3">Divers</dt>
+                <dd class="col-sm-9">@Model.Divers_nom</dd>
+
+                <dt class="col-sm-3">Notes</dt>
+                <dd class="col-sm-9">@Model.Notes</dd>
+
+                <dt class="col-sm-3">Créé le</dt>
+                <dd class="col-sm-9">@Model.Created_at?.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                <dt class="col-sm-3">Mis à jour le</dt>
+                <dd class="col-sm-9">@Model.Updated_at?.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                <dt class="col-sm-3">Supprimé</dt>
+                <dd class="col-sm-9">@(Model.Is_deleted ? "Oui" : "Non")</dd>
+            </dl>
+        </div>
+    </div>
+</div>

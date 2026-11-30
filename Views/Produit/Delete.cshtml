@@ -1,0 +1,46 @@
+﻿@model EcoLogistics.ViewModels.Produits.ProduitListViewModel
+
+@{
+    ViewData["Title"] = "Supprimer le produit";
+}
+
+<div class="container px-4 mt-4">
+    <h1 class="h3 text-danger mb-3">Confirmer la suppression</h1>
+
+    <div class="alert alert-warning">
+        Êtes-vous sûr de vouloir marquer ce produit comme supprimé ?
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">ID</dt>
+                <dd class="col-sm-9">@Model.Id_produit</dd>
+
+                <dt class="col-sm-3">Modèle</dt>
+                <dd class="col-sm-9">@Model.Modele</dd>
+
+                <dt class="col-sm-3">N° série</dt>
+                <dd class="col-sm-9">@Model.N_serie</dd>
+
+                <dt class="col-sm-3">Client</dt>
+                <dd class="col-sm-9">@Model.Client_nom</dd>
+
+                <dt class="col-sm-3">Marque</dt>
+                <dd class="col-sm-9">@Model.Marque_nom</dd>
+
+                <dt class="col-sm-3">Code EURAL</dt>
+                <dd class="col-sm-9">@Model.Code_EURAL</dd>
+
+                <dt class="col-sm-3">Quantité</dt>
+                <dd class="col-sm-9">@Model.Quantite</dd>
+            </dl>
+        </div>
+    </div>
+
+    <form asp-action="Delete" asp-route-id="@Model.Id_produit" method="post" class="d-flex gap-2">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a asp-action="Index" class="btn btn-secondary">Annuler</a>
+    </form>
+</div>

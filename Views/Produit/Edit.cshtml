@@ -1,0 +1,31 @@
+﻿@model EcoLogistics.ViewModels.Produits.ProduitFormViewModel
+
+@{
+    ViewData["Title"] = "Modifier le produit";
+}
+
+<div class="container px-4 mt-4">
+    <h1 class="h3 mb-3">Modifier le produit #@Model.Id_produit</h1>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form asp-action="Edit" asp-route-id="@Model.Id_produit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id_produit" />
+
+                <partial name="_ProduitForm" model="Model" />
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-warning">Mettre à jour</button>
+                    <a asp-action="Index" class="btn btn-secondary">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
