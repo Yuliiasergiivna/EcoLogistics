@@ -1,0 +1,124 @@
+﻿@model EcoLogistics.ViewModels.Produits.ColisFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Contenant" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Contenant" class="form-control border-cf2d" />
+        <span asp-validation-for="Contenant" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Contenu" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Contenu" class="form-control border-cf2d" />
+        <span asp-validation-for="Contenu" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Type" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Type" class="form-control" />
+        <span asp-validation-for="Type" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Materiel" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Materiel" class="form-control" />
+        <span asp-validation-for="Materiel" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="S_n_machine" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="S_n_machine" class="form-control" />
+        <span asp-validation-for="S_n_machine" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Description_dechets" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Description_dechets" class="form-control" />
+        <span asp-validation-for="Description_dechets" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Cause_destruction" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Cause_destruction" class="form-control" />
+        <span asp-validation-for="Cause_destruction" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="HDD" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="HDD" class="form-control" />
+        <span asp-validation-for="HDD" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="EtatHDD" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="EtatHDD" class="form-control" />
+        <span asp-validation-for="EtatHDD" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="TailleHDD" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="TailleHDD" class="form-control" />
+        <span asp-validation-for="TailleHDD" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Id_perso" class="form-label fw-semibold text-cf2d">@Html.DisplayNameFor(m => m.PersoList)</label>
+        <select asp-for="Id_perso" asp-items="Model.PersoList" class="form-select border-cf2d">
+            <option value="">-- Sélectionner un responsable --</option>
+        </select>
+        <span asp-validation-for="Id_perso" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Id_divers" class="form-label fw-semibold text-cf2d">@Html.DisplayNameFor(m => m.DiversList)</label>
+        <select asp-for="Id_divers" asp-items="Model.DiversList" class="form-select border-cf2d">
+            <option value="">-- Sélectionner divers --</option>
+        </select>
+        <span asp-validation-for="Id_divers" class="text-danger"></span>
+    </div>
+
+    <div class="col-12 mt-3">
+        <div class="card bg-light border-0 p-3">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input asp-for="Accord" class="form-check-input" />
+                        <label asp-for="Accord" class="form-check-label fw-semibold"></label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input asp-for="Has_certificat_killdisk" class="form-check-input" />
+                        <label asp-for="Has_certificat_killdisk" class="form-check-label fw-semibold"></label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input asp-for="Is_destruction_physique" class="form-check-input" />
+                        <label asp-for="Is_destruction_physique" class="form-check-label fw-semibold"></label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input asp-for="Is_simple_formatage" class="form-check-input" />
+                        <label asp-for="Is_simple_formatage" class="form-check-label fw-semibold"></label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input asp-for="Is_formatage1_passe" class="form-check-input" />
+                        <label asp-for="Is_formatage1_passe" class="form-check-label fw-semibold"></label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-check">
+                        <input asp-for="Is_formatage3_passes" class="form-check-input" />
+                        <label asp-for="Is_formatage3_passes" class="form-check-label fw-semibold"></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

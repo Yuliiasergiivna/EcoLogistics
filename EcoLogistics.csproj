@@ -17,7 +17,6 @@
 
   <ItemGroup>
     <Folder Include="Models\Logistique\" />
-    <Folder Include="Views\Colis\" />
   </ItemGroup>
 
 </Project>

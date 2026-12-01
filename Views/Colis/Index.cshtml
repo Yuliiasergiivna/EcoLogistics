@@ -1,0 +1,121 @@
+﻿@model IEnumerable<EcoLogistics.Models.Produits.Colis>
+
+@{
+    ViewData["Title"] = "Colis";
+    var isAdminOrManager = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var searchString = Context.Request.Query["searchString"].ToString();
+    var accordQuery = Context.Request.Query["accord"].ToString();
+}
+
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+        <h1 class="h3 mb-0 text-cf2d fw-bold">
+            <i class="bi bi-archive me-2"></i>Gestion des Colis
+        </h1>
+        @if (isAdminOrManager)
+        {
+            <a asp-action="Create" class="btn btn-cf2d fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-1"></i> Nouveau colis
+            </a>
+        }
+    </div>
+
+    <div class="card cf2d-card shadow-sm mb-3">
+        <div class="card-body py-3">
+            <form asp-action="Index" method="get" class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <input type="text" name="searchString" value="@searchString" class="form-control"
+                           placeholder="Rechercher (contenant, contenu, HDD, type, matériel, S/N, déchets)..." />
+                </div>
+                <div class="col-md-3">
+                    <select name="accord" class="form-select">
+                        <option value="">Accord : Tous</option>
+                        <option value="true" selected="@(accordQuery == "true" ? "selected" : null)">Accord : Oui</option>
+                        <option value="false" selected="@(accordQuery == "false" ? "selected" : null)">Accord : Non</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-cf2d">
+                        <i class="bi bi-search me-1"></i>Filtrer
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Réinitialiser</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card cf2d-card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-cf2d-header">
+                    <tr>
+                
+                        <th>Contenant</th>
+                        <th>Contenu</th>
+                        <th>Matériel</th>
+                        <th>S/N Machine</th>
+                        <th>Type</th>
+                        <th>HDD</th>
+                        <th>Accord</th>
+                        <th>Responsable</th>
+                        <th>Divers</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">Aucun colis trouvé.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            var persoFullName = item.Donnees_Perso != null
+                                ? $"{item.Donnees_Perso.Nom} {item.Donnees_Perso.Prenom}".Trim()
+                                : null;
+
+                            <tr class="shadow-hover">
+                           
+                                <td class="fw-semibold">@item.Contenant</td>
+                                <td>@item.Contenu</td>
+                                <td>@item.Materiel</td>
+                                <td>@item.S_n_machine</td>
+                                <td>@item.Type</td>
+                                <td>@item.HDD</td>
+                                <td>
+                                    @if (item.Accord)
+                                    {
+                                        <span class="badge bg-success">Oui</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Non</span>
+                                    }
+                                </td>
+                                <td>@persoFullName</td>
+                                <td>@item.Divers?.Nom</td>
+                                <td class="text-end text-nowrap">
+                                    <a asp-action="Details" asp-route-id="@item.Id_colis" class="btn btn-sm btn-outline-cf2d" title="Détails">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    @if (isAdminOrManager)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@item.Id_colis" class="btn btn-sm btn-outline-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id_colis" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

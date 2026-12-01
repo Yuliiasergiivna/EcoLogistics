@@ -1,0 +1,42 @@
+﻿@model EcoLogistics.Models.Produits.Colis
+
+@{
+    ViewData["Title"] = "Supprimer le colis";
+}
+
+<div class="container px-4 mt-4">
+    <h1 class="h3 text-danger fw-bold mb-3">Confirmer la suppression</h1>
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="alert alert-warning">
+        Êtes-vous sûr de vouloir supprimer ce colis ?
+    </div>
+
+    <div class="card cf2d-card shadow-sm mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Contenant)</dt>
+                <dd class="col-sm-9">@Model.Contenant</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Contenu)</dt>
+                <dd class="col-sm-9">@Model.Contenu</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Materiel)</dt>
+                <dd class="col-sm-9">@Model.Materiel</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.S_n_machine)</dt>
+                <dd class="col-sm-9">@Model.S_n_machine</dd>
+
+                <dt class="col-sm-3">Divers</dt>
+                <dd class="col-sm-9">@Model.Divers?.Nom</dd>
+            </dl>
+        </div>
+    </div>
+
+    <form asp-action="Delete" asp-route-id="@Model.Id_colis" method="post" class="d-flex gap-2">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+    </form>
+</div>

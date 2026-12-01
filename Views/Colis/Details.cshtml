@@ -1,0 +1,112 @@
+﻿@model EcoLogistics.Models.Produits.Colis
+
+@{
+    ViewData["Title"] = "Détails du colis";
+    var isAdminOrManager = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var persoFullName = Model.Donnees_Perso != null
+        ? $"{Model.Donnees_Perso.Nom} {Model.Donnees_Perso.Prenom}".Trim()
+        : null;
+}
+
+<div class="container px-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0 text-cf2d fw-bold">Détails du colis</h1>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary">Retour à la liste</a>
+            @if (isAdminOrManager)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id_colis" class="btn btn-cf2d">Modifier</a>
+            }
+        </div>
+    </div>
+
+    <div class="card cf2d-card shadow-sm mb-3">
+        <div class="card-body">
+            <h5 class="card-title text-cf2d mb-3">Informations générales</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Contenant)</dt>
+                <dd class="col-sm-9">@Model.Contenant</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Contenu)</dt>
+                <dd class="col-sm-9">@Model.Contenu</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Type)</dt>
+                <dd class="col-sm-9">@Model.Type</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Materiel)</dt>
+                <dd class="col-sm-9">@Model.Materiel</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.S_n_machine)</dt>
+                <dd class="col-sm-9">@Model.S_n_machine</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Description_dechets)</dt>
+                <dd class="col-sm-9">@Model.Description_dechets</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Accord)</dt>
+                <dd class="col-sm-9">@(Model.Accord ? "Oui" : "Non")</dd>
+
+                <dt class="col-sm-3">Responsable</dt>
+                <dd class="col-sm-9">@persoFullName</dd>
+
+                <dt class="col-sm-3">Divers</dt>
+                <dd class="col-sm-9">@Model.Divers?.Nom</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card cf2d-card shadow-sm mb-3">
+        <div class="card-body">
+            <h5 class="card-title text-cf2d mb-3">Stockage & Traitement des données (HDD)</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.HDD)</dt>
+                <dd class="col-sm-9">@Model.HDD</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.EtatHDD)</dt>
+                <dd class="col-sm-9">@Model.EtatHDD</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.TailleHDD)</dt>
+                <dd class="col-sm-9">@Model.TailleHDD</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Cause_destruction)</dt>
+                <dd class="col-sm-9">@Model.Cause_destruction</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Has_certificat_killdisk)</dt>
+                <dd class="col-sm-9">@(Model.Has_certificat_killdisk ? "Oui" : "Non")</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Is_simple_formatage)</dt>
+                <dd class="col-sm-9">@(Model.Is_simple_formatage ? "Oui" : "Non")</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Is_formatage1_passe)</dt>
+                <dd class="col-sm-9">@(Model.Is_formatage1_passe ? "Oui" : "Non")</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Is_formatage3_passes)</dt>
+                <dd class="col-sm-9">@(Model.Is_formatage3_passes ? "Oui" : "Non")</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Is_destruction_physique)</dt>
+                <dd class="col-sm-9">@(Model.Is_destruction_physique ? "Oui" : "Non")</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card cf2d-card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title text-cf2d mb-3">Produits rattachés (@Model.Produits.Count)</h5>
+            @if (!Model.Produits.Any())
+            {
+                <p class="text-muted mb-0">Aucun produit rattaché à ce colis.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush">
+                    @foreach (var p in Model.Produits)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>@p.Modele (@p.N_serie)</span>
+                            <a asp-controller="Produit" asp-action="Details" asp-route-id="@p.Id_produit" class="btn btn-sm btn-outline-cf2d">Voir produit</a>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

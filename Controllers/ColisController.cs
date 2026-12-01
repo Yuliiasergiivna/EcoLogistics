@@ -232,25 +232,35 @@ namespace EcoLogistics.Controllers
         }
         private async Task PopulateSelectListsAsync(ColisFormViewModel vm)
         {
-
-            vm.PersoList = await _context.Donnees_persos
+            var persos = await _context.Donnees_persos
                 .AsNoTracking()
+                .OrderBy(p => p.Nom)
+                .ThenBy(p => p.Prenom)
+                .Select(p => new
+                {
+                    p.Id_perso,
+                    p.Nom,
+                    p.Prenom
+                })
+                .ToListAsync();
+
+            vm.PersoList = persos
                 .Select(p => new SelectListItem
                 {
                     Value = p.Id_perso.ToString(),
                     Text = $"{p.Nom} {p.Prenom}".Trim()
                 })
-                .OrderBy(x => x.Text)
-                .ToListAsync();
+
+                .ToList();
 
             vm.DiversList = await _context.Divers
                 .AsNoTracking()
+                .OrderBy(d => d.Nom)
                 .Select(d => new SelectListItem
                 {
                     Value = d.Id_divers.ToString(),
                     Text = d.Nom ?? string.Empty
                 })
-                .OrderBy(x => x.Text)
                 .ToListAsync();
         }
     }
