@@ -1,0 +1,40 @@
+﻿@model EcoLogistics.Models.Produits.ScanPalette
+
+@{
+    ViewData["Title"] = "Supprimer le scanne";
+}
+
+<div class="container px-4 mt-4">
+    <h1 class="h3 text-danger fw-bold mb-3">Confirmer la suppression</h1>
+
+    <div class="alert alert-warning">
+        Êtes-vous sûr de vouloir supprimer cet enregistrement de scanne ?
+    </div>
+
+    <div class="card cf2d-card shadow-sm mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Operateur)</dt>
+                <dd class="col-sm-9">@Model.Operateur</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Poids_scanne)</dt>
+                <dd class="col-sm-9">@(Model.Poids_scanne.HasValue ? $"{Model.Poids_scanne:0.##} kg" : null)</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Date_debut)</dt>
+                <dd class="col-sm-9">@Model.Date_debut?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Date_fin)</dt>
+                <dd class="col-sm-9">@Model.Date_fin?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Remarque)</dt>
+                <dd class="col-sm-9">@Model.Remarque</dd>
+            </dl>
+        </div>
+    </div>
+
+    <form asp-action="Delete" asp-route-id="@Model.Id_scan" method="post" class="d-flex gap-2">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+    </form>
+</div>

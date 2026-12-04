@@ -1,0 +1,57 @@
+﻿@model EcoLogistics.Models.Produits.ScanPalette
+
+@{
+    ViewData["Title"] = "Détails du scanne";
+    var isAdminOrManager = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var produitLabel = Model.Produit != null
+        ? (string.IsNullOrWhiteSpace(Model.Produit.N_serie)
+            ? Model.Produit.Modele
+            : $"{Model.Produit.Modele} ({Model.Produit.N_serie})".Trim())
+        : null;
+
+    var colisLabel = Model.Colis != null
+        ? $"{Model.Colis.Contenant}/{Model.Colis.Contenu}".Trim(' ', '/')
+        : null;
+}
+
+<div class="container px-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0 text-cf2d fw-bold">
+            <i class="bi bi-upc-scan me-2"></i>Détails du scanne
+        </h1>
+        <div class="d-flex gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary">Retour à la liste</a>
+            @if (isAdminOrManager)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id_scan" class="btn btn-cf2d">Modifier</a>
+            }
+        </div>
+    </div>
+
+    <div class="card cf2d-card shadow-sm">
+        <div class="card-body p-4">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Operateur)</dt>
+                <dd class="col-sm-9">@Model.Operateur</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Poids_scanne)</dt>
+                <dd class="col-sm-9">@(Model.Poids_scanne.HasValue ? $"{Model.Poids_scanne:0.##} kg" : null)</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Date_debut)</dt>
+                <dd class="col-sm-9">@Model.Date_debut?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Date_fin)</dt>
+                <dd class="col-sm-9">@Model.Date_fin?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">Produit</dt>
+                <dd class="col-sm-9">@produitLabel</dd>
+
+                <dt class="col-sm-3">Colis</dt>
+                <dd class="col-sm-9">@colisLabel</dd>
+
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Remarque)</dt>
+                <dd class="col-sm-9">@Model.Remarque</dd>
+            </dl>
+        </div>
+    </div>
+</div>

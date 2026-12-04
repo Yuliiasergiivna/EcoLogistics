@@ -1,0 +1,59 @@
+﻿@model EcoLogistics.ViewModels.Produits.ScanPaletteFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Operateur" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Operateur" class="form-control border-cf2d" />
+        <span asp-validation-for="Operateur" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Poids_scanne" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Poids_scanne" type="number" step="0.01" min="0" class="form-control border-cf2d" />
+        <span asp-validation-for="Poids_scanne" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Date_debut" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Date_debut" type="date" class="form-control" />
+        <span asp-validation-for="Date_debut" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Date_fin" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Date_fin" type="date" class="form-control" />
+        <span asp-validation-for="Date_fin" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Id_user" class="form-label fw-semibold text-cf2d">@Html.DisplayNameFor(m => m.UserList)</label>
+        <select asp-for="Id_user" asp-items="Model.UserList" class="form-select border-cf2d">
+            <option value="">-- Sélectionner un utilisateur --</option>
+        </select>
+        <span asp-validation-for="Id_user" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Id_produit" class="form-label fw-semibold text-cf2d">@Html.DisplayNameFor(m => m.ProduitList)</label>
+        <select asp-for="Id_produit" asp-items="Model.ProduitList" class="form-select border-cf2d">
+            <option value="">-- Sélectionner un produit --</option>
+        </select>
+        <span asp-validation-for="Id_produit" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Id_colis" class="form-label fw-semibold text-cf2d">@Html.DisplayNameFor(m => m.ColisList)</label>
+        <select asp-for="Id_colis" asp-items="Model.ColisList" class="form-select border-cf2d">
+            <option value="">-- Sélectionner un colis --</option>
+        </select>
+        <span asp-validation-for="Id_colis" class="text-danger"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Remarque" class="form-label fw-semibold text-cf2d"></label>
+        <input asp-for="Remarque" class="form-control" />
+        <span asp-validation-for="Remarque" class="text-danger"></span>
+    </div>
+</div>

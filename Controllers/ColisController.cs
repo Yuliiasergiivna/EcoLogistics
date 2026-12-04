@@ -19,6 +19,7 @@ namespace EcoLogistics.Controllers
         }
 
         //GET Index
+        [HttpGet]
         public async Task<IActionResult> Index(string? searchString, Guid? idPerso, int? idDivers, bool? accord )
         {
             var query = _context.Colis
@@ -64,6 +65,7 @@ namespace EcoLogistics.Controllers
         }
 
         //GET Details
+        [HttpGet]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -82,7 +84,7 @@ namespace EcoLogistics.Controllers
             }
             return View(colis);
         }
-
+        [HttpGet]
         //GET Create
         [Authorize(Roles = "Admin, Manager")]
         public async Task<IActionResult> Create()
@@ -129,6 +131,7 @@ namespace EcoLogistics.Controllers
             return RedirectToAction(nameof(Index));
         }
         //GET Edit
+        [HttpGet]
         [Authorize(Roles = "Admin, Manager")]
         public async Task<IActionResult> Edit(int? id)
         {
