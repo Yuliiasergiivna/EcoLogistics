@@ -14,7 +14,7 @@
 
     <div class="card cf2d-card shadow-sm">
         <div class="card-body p-4">
-            <form asp-action="Create" method="post">
+            <form asp-action="Create" method="post" id="scanPaletteForm">
                 @Html.AntiForgeryToken()
 
                 <partial name="_ScanPaletteForm" model="Model" />
@@ -34,4 +34,79 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        (function () {
+            const scanInput = document.getElementById("scanCodeInput");
+            const btnLookup = document.getElementById("btnLookupCode");
+            const btnClear = document.getElementById("btnClearScanCode");
+            const feedback = document.getElementById("scanLookupFeedback");
+            const produitSelect = document.getElementById("produitSelect");
+            const colisSelect = document.getElementById("colisSelect");
+            const lookupUrl = "@Url.Action("LookupCode", "ScanPalette")";
+
+            if (!scanInput) return;
+
+            scanInput.focus();
+
+            async function performLookup() {
+                const code = scanInput.value.trim();
+                if (!code) {
+                    feedback.className = "mt-2 small fw-semibold text-muted";
+                    feedback.textContent = "";
+                    return;
+                }
+
+                feedback.className = "mt-2 small fw-semibold text-info";
+                feedback.textContent = "Recherche en cours...";
+
+                try {
+                    const response = await fetch(`${lookupUrl}?code=${encodeURIComponent(code)}`, {
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+                    if (!response.ok) throw new Error("Erreur réseau");
+
+                    const data = await response.json();
+
+                    if (data.found) {
+                        if (data.idProduit && produitSelect) {
+                            produitSelect.value = String(data.idProduit);
+                        }
+                        if (data.idColis && colisSelect) {
+                            colisSelect.value = String(data.idColis);
+                        }
+                        feedback.className = "mt-2 small fw-semibold text-success";
+                        feedback.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i>${data.message}`;
+                    } else {
+                        if (produitSelect) produitSelect.value = "";
+                        feedback.className = "mt-2 small fw-semibold text-warning";
+                        feedback.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i>${data.message}`;
+                    }
+                } catch {
+                    feedback.className = "mt-2 small fw-semibold text-danger";
+                    feedback.textContent = "Impossible de vérifier le code pour le moment.";
+                }
+            }
+
+            scanInput.addEventListener("keydown", function (e) {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    performLookup();
+                }
+            });
+
+            scanInput.addEventListener("change", performLookup);
+            if (btnLookup) btnLookup.addEventListener("click", performLookup);
+
+            if (btnClear) {
+                btnClear.addEventListener("click", function () {
+                    scanInput.value = "";
+                    if (produitSelect) produitSelect.value = "";
+                    if (colisSelect) colisSelect.value = "";
+                    feedback.className = "mt-2 small fw-semibold text-muted";
+                    feedback.textContent = "";
+                    scanInput.focus();
+                });
+            }
+        })();
+    </script>
 }

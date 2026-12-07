@@ -24,6 +24,7 @@ namespace EcoLogistics.Controllers
             var query = _context.ScanPalettes
                 .AsNoTracking()
                 .Include(s => s.User)
+                    .ThenInclude(u => u!.Donnees_perso)
                 .Include(s => s.Produit)
                 .Include(s => s.Colis)
                 .AsQueryable();
@@ -74,6 +75,7 @@ namespace EcoLogistics.Controllers
             var scan = await _context.ScanPalettes
                 .AsNoTracking()
                 .Include(s => s.User)
+                    .ThenInclude(u => u!.Donnees_perso)
                 .Include(s => s.Produit)
                 .Include(s => s.Colis)
                 .FirstOrDefaultAsync(s => s.Id_scan == id);
@@ -85,12 +87,83 @@ namespace EcoLogistics.Controllers
 
             return View(scan);
         }
+        // GET: ScanPalette/LookupCode?code=...
+        [HttpGet]
+        [Authorize(Roles = "Admin, Manager")]
+        public async Task<IActionResult> LookupCode(string? code)
+        {
+            var trimmed = code?.Trim();
+            if (string.IsNullOrWhiteSpace(trimmed))
+            {
+                return Json(new { found = false, isNew = false, message = "Code vide." });
+            }
+
+            var produit = await _context.Produits
+                .AsNoTracking()
+                .Include(p => p.Colis)
+                .Where(p => !p.Is_deleted &&
+                            ((p.N_serie != null && p.N_serie == trimmed) ||
+                             (p.Modele != null && p.Modele == trimmed)))
+                .FirstOrDefaultAsync();
+
+            if (produit != null)
+            {
+                var colisLabel = produit.Colis != null
+                    ? $"{produit.Colis.Contenant} - {produit.Colis.Contenu}".Trim(' ', '-')
+                    : null;
+
+                return Json(new
+                {
+                    found = true,
+                    isNew = false,
+                    idProduit = produit.Id_produit,
+                    idColis = produit.Id_colis,
+                    modele = produit.Modele,
+                    nSerie = produit.N_serie,
+                    colisLabel,
+                    message = $"Produit trouvé : {produit.Modele} ({produit.N_serie ?? "sans N° série"})"
+                });
+            }
+
+            var colis = await _context.Colis
+                .AsNoTracking()
+                .Where(c => (c.S_n_machine != null && c.S_n_machine == trimmed) ||
+                            (c.Contenant != null && c.Contenant == trimmed))
+                .FirstOrDefaultAsync();
+
+            if (colis != null)
+            {
+                return Json(new
+                {
+                    found = true,
+                    isNew = false,
+                    idProduit = (int?)null,
+                    idColis = colis.Id_colis,
+                    modele = (string?)null,
+                    nSerie = colis.S_n_machine,
+                    colisLabel = $"{colis.Contenant} - {colis.Contenu}".Trim(' ', '-'),
+                    message = $"Colis trouvé : {colis.Contenant} - {colis.Contenu}"
+                });
+            }
+
+            return Json(new
+            {
+                found = false,
+                isNew = true,
+                idProduit = (int?)null,
+                idColis = (int?)null,
+                message = $"Nouveau code détecté (« {trimmed} ») : sera enregistré avec le scanne."
+            });
+        }
         // GET: Create
         [HttpGet]
         [Authorize(Roles = "Admin, Manager")]
         public async Task<IActionResult> Create()
         {
-            var vm = new ScanPaletteFormViewModel();
+            var vm = new ScanPaletteFormViewModel
+            {
+                Date_debut = DateTime.Today,
+            };
             await PopulateSelectListsAsync(vm);
             return View(vm);
         }
@@ -111,6 +184,7 @@ namespace EcoLogistics.Controllers
             }
                 var scan = new ScanPalette
                 {
+                    Code_scanne = vm.Code_scanne,
                     Operateur = vm.Operateur,
                     Poids_scanne = vm.Poids_scanne,
                     Remarque = vm.Remarque,
@@ -144,6 +218,7 @@ namespace EcoLogistics.Controllers
             var vm = new ScanPaletteFormViewModel
             {
                 Id_scan = scan.Id_scan,
+                Code_scanne = scan.Code_scanne,
                 Operateur = scan.Operateur,
                 Poids_scanne = scan.Poids_scanne,
                 Remarque = scan.Remarque,
@@ -183,7 +258,7 @@ namespace EcoLogistics.Controllers
                 return NotFound();
             }
 
-
+            scan.Code_scanne = vm.Code_scanne;
             scan.Operateur = vm.Operateur;
             scan.Poids_scanne = vm.Poids_scanne;
             scan.Remarque = vm.Remarque;
@@ -209,6 +284,7 @@ namespace EcoLogistics.Controllers
             var scan = await _context.ScanPalettes
                 .AsNoTracking()
                 .Include(s => s.User)
+                    .ThenInclude(u => u!.Donnees_perso)
                 .Include(s => s.Produit)
                 .Include(s => s.Colis)
                 .FirstOrDefaultAsync(s => s.Id_scan == id);
@@ -245,15 +321,34 @@ namespace EcoLogistics.Controllers
 
         private async Task PopulateSelectListsAsync(ScanPaletteFormViewModel vm)
         {
-           vm.UserList = await _context.Users
+            var users = await _context.Users
                 .AsNoTracking()
-                .OrderBy(u => u.Id_user)
-                .Select(u => new SelectListItem
+                .Include(u => u.Donnees_perso)
+                .OrderBy(u => u.Donnees_perso !=null ? u.Donnees_perso.Nom : u.Email)
+                .ThenBy(u => u.Donnees_perso != null ? u.Donnees_perso.Prenom : u.Nickname)
+                .Select(u => new
                 {
-                    Value = u.Id_user.ToString(),
-                    Text = u.Id_user.ToString()
+                    u.Id_user,
+                    u.Nickname,
+                    Nom = u.Donnees_perso != null ? u.Donnees_perso.Nom : null,
+                    Prenom = u.Donnees_perso != null ? u.Donnees_perso.Prenom : null
                 })
                 .ToListAsync();
+
+            vm.UserList = users
+                .Select(u => 
+                {
+                    var fullName = $"{u.Nom} {u.Prenom}".Trim();
+                    var display = !string.IsNullOrWhiteSpace(fullName) ? fullName : (u.Nickname ?? string.Empty);
+
+                    return new SelectListItem
+                    {
+                        Value = u.Id_user.ToString(),
+                        Text = display
+                    };
+                })
+                .ToList();
+
             var produits = await _context.Produits
                 .AsNoTracking()
                 .Where(p => !p.Is_deleted)

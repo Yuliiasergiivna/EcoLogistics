@@ -84,8 +84,8 @@ namespace EcoLogistics.Controllers
             }
             return View(colis);
         }
-        [HttpGet]
         //GET Create
+        [HttpGet]
         [Authorize(Roles = "Admin, Manager")]
         public async Task<IActionResult> Create()
         {
@@ -212,6 +212,31 @@ namespace EcoLogistics.Controllers
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
+
+        [HttpGet]
+        [Authorize(Roles = "Admin, Manager")]
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var colis = await _context.Colis
+                .AsNoTracking()
+                .Include(c => c.Donnees_Perso)
+                .Include(c => c.Divers)
+                .FirstOrDefaultAsync(c => c.Id_colis == id);
+
+            if (colis == null)
+            {
+                return NotFound();
+            }
+
+            return View(colis);
+        }
+
+
         //POST Delete
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]

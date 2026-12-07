@@ -11,15 +11,23 @@ namespace EcoLogistics.Models.Produits
         [Key]
         [ScaffoldColumn(false)]
         public int Id_scan {  get; set; }
+
+        [DisplayName("Code / Article scanné")]
+        [MaxLength(100, ErrorMessage = "Le code scanné ne peut pas dépasser 100 caractères.")]
+        public string? Code_scanne { get; set; }
+
         [DisplayName("Opérateur")]
         [MaxLength(100, ErrorMessage = "Le nom d'operateur ne peut pas dépasser 100 caractères")]
         public string? Operateur { get; set; }
+
         [DisplayName("Poids scanné")]
         [Column( TypeName = "decimal(8,2)")]
         public decimal? Poids_scanne { get; set; }
+
         [DisplayName("Remarque")]
         [MaxLength(100, ErrorMessage ="Le remarque ne peut pas dépasser 100 caractères")]
         public string? Remarque { get; set; }
+
         [DisplayName("Date de début de scanne")]
         [DataType(DataType.Date)]
         public DateTime? Date_debut { get; set; }

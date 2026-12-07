@@ -2,6 +2,23 @@
 
 @{
     ViewData["Title"] = "Supprimer le scanne";
+
+    var persoFullName = Model.User?.Donnees_perso != null
+        ? $"{Model.User.Donnees_perso.Nom} {Model.User.Donnees_perso.Prenom}".Trim()
+        : null;
+    var userLabel = !string.IsNullOrWhiteSpace(persoFullName)
+        ? persoFullName
+        : Model.User?.Nickname;
+
+    var produitLabel = Model.Produit != null
+        ? (string.IsNullOrWhiteSpace(Model.Produit.N_serie)
+            ? Model.Produit.Modele
+            : $"{Model.Produit.Modele} - {Model.Produit.N_serie}".Trim())
+        : null;
+
+    var colisLabel = Model.Colis != null
+        ? $"{Model.Colis.Contenant} - {Model.Colis.Contenu}".Trim(' ', '-')
+        : null;
 }
 
 <div class="container px-4 mt-4">
@@ -14,6 +31,9 @@
     <div class="card cf2d-card shadow-sm mb-3">
         <div class="card-body">
             <dl class="row mb-0">
+                <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Code_scanne)</dt>
+                <dd class="col-sm-9">@Model.Code_scanne</dd>
+
                 <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Operateur)</dt>
                 <dd class="col-sm-9">@Model.Operateur</dd>
 
@@ -25,6 +45,15 @@
 
                 <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Date_fin)</dt>
                 <dd class="col-sm-9">@Model.Date_fin?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">Utilisateur</dt>
+                <dd class="col-sm-9">@userLabel</dd>
+
+                <dt class="col-sm-3">Produit</dt>
+                <dd class="col-sm-9">@produitLabel</dd>
+
+                <dt class="col-sm-3">Colis</dt>
+                <dd class="col-sm-9">@colisLabel</dd>
 
                 <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Remarque)</dt>
                 <dd class="col-sm-9">@Model.Remarque</dd>

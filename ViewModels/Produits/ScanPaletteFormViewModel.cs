@@ -9,6 +9,10 @@ namespace EcoLogistics.ViewModels.Produits
         [ScaffoldColumn(false)]
         public int Id_scan { get; set; }
 
+        [DisplayName("Code / Article scanné : ")]
+        [MaxLength(100, ErrorMessage = "Le code scanné ne peut pas dépasser 100 caractères.")]
+        public string? Code_scanne { get; set; }
+
         [DisplayName("Opérateur : ")]
         [MaxLength(100, ErrorMessage = "Le nom d'opérateur ne peut pas dépasser 100 caractères.")]
         public string? Operateur { get; set; }

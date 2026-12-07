@@ -592,6 +592,10 @@ namespace EcoLogistics.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id_scan"));
 
+                    b.Property<string>("Code_scanne")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.Property<DateTime?>("Date_debut")
                         .HasColumnType("datetime(6)");
 

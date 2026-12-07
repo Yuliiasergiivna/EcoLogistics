@@ -18,6 +18,7 @@ namespace EcoLogistics.Controllers
             _context = context;
         }
         // GET: Index
+        [HttpGet]
         public async Task<IActionResult> Index(string? searchString, Guid? idClient, int? idMarque, int? idCodeEural, bool includeDeleted=false)
         {
             var query = _context.Produits
@@ -87,7 +88,7 @@ namespace EcoLogistics.Controllers
                     Id_marque = p.Id_marque,
                     Marque_nom = p.Marques != null ? p.Marques.Nom_marque : null,
                     Id_poids = p.Id_poids,
-                    Poids_label = p.Poids != null ? p.Poids.Designation: null,
+                    Poids_label = p.Poids != null ? $"{p.Poids.Designation} ({p.Poids.Poids_valeur:0.##} kg)" : null,
                     Id_divers = p.Id_divers,
                     Divers_nom = p.Divers != null ? p.Divers.Nom : null
                 })
@@ -96,6 +97,7 @@ namespace EcoLogistics.Controllers
             return View(items);
         }
         // GET: Details
+        [HttpGet]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -141,13 +143,14 @@ namespace EcoLogistics.Controllers
                 Id_marque = produit.Id_marque,
                 Marque_nom = produit.Marques?.Nom_marque,
                 Id_poids = produit.Id_poids,
-                Poids_label = produit.Poids?.Designation,
+                Poids_label = produit.Poids != null ? $"{produit.Poids.Designation} ({produit.Poids.Poids_valeur:0.##} kg)" : null,
                 Id_divers = produit.Id_divers,
                 Divers_nom = produit.Divers?.Nom
             };
             return View(vm);
         }
         // GET: Create
+        [HttpGet]
         [Authorize(Roles = "Admin, Manager")]
         public async Task<IActionResult> Create()
         {
@@ -194,6 +197,7 @@ namespace EcoLogistics.Controllers
         }
 
         // GET: Edit
+        [HttpGet]
         [Authorize(Roles = "Admin, Manager")]
         public async Task<IActionResult> Edit(int? id)
         {
@@ -266,13 +270,13 @@ namespace EcoLogistics.Controllers
                 produit.Id_poids = vm.Id_poids;
                 produit.Id_divers = vm.Id_divers;
 
-                //_context.Update(produit);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
             
         }
 
         // GET: Delete
+        [HttpGet]
         [Authorize(Roles = "Admin, Manager")]
         public async Task<IActionResult> Delete(int? id)
         {
@@ -317,7 +321,7 @@ namespace EcoLogistics.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var produit = await _context.Produits.FindAsync(id);
-            if (produit != null)
+            if (produit != null && !produit.Is_deleted)
             {
                 produit.Is_deleted = true;
                 produit.Updated_at = DateTime.Now;
@@ -330,6 +334,7 @@ namespace EcoLogistics.Controllers
         {
             vm.ClientList = await _context.Clients
                 .AsNoTracking()
+                .Where(c => !c.Is_deleted)
                 .OrderBy(c => c.Nom_entreprise)
                 .Select(c => new SelectListItem
                 {
@@ -338,15 +343,25 @@ namespace EcoLogistics.Controllers
                 })
                 .ToListAsync();
 
-            vm.ColisList = await _context.Colis
+            var colisList = await _context.Colis
                 .AsNoTracking()
-                .OrderByDescending(c => c.Id_colis)
+                .OrderBy(c => c.Contenant)
+                .ThenBy(c => c.Contenu)
+                .Select(c => new
+                {
+                    c.Id_colis,
+                    c.Contenant,
+                    c.Contenu
+                })
+                .ToListAsync();
+
+            vm.ColisList = colisList
                 .Select(c => new SelectListItem
                 {
                     Value = c.Id_colis.ToString(),
-                    Text = $"{c.Contenant}/{c.Contenu}".Trim(' ', '/')
+                    Text = $"{c.Contenant} / {c.Contenu}".Trim(' ', '/')
                 })
-                .ToListAsync();
+                .ToList();
 
             vm.CodeDRList = await _context.CodeDRs
                 .AsNoTracking()
@@ -378,15 +393,24 @@ namespace EcoLogistics.Controllers
                 })
                 .ToListAsync();
 
-            vm.PoidsList = await _context.Poids
+            var poidsList = await _context.Poids
                 .AsNoTracking()
                 .OrderBy(p => p.Designation)
+                .Select(p => new
+                {
+                    p.Id_poids,
+                    p.Designation,
+                    p.Poids_valeur
+                })
+                .ToListAsync();
+
+            vm.PoidsList = poidsList
                 .Select(p => new SelectListItem
                 {
                     Value = p.Id_poids.ToString(),
-                    Text = p.Designation ?? string.Empty
+                    Text = !string.IsNullOrWhiteSpace(p.Designation) ? $"{p.Designation} ({p.Poids_valeur:0.##} kg)" : $"{p.Poids_valeur:0.##} kg"
                 })
-                .ToListAsync();
+                .ToList();
 
             vm.DiversList = await _context.Divers
                 .AsNoTracking()

@@ -3,6 +3,28 @@
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
 <div class="row g-3">
+    <div class="col-12">
+        <div class="card bg-light border-cf2d">
+            <div class="card-body">
+                <label asp-for="Code_scanne" class="form-label fw-bold text-cf2d">
+                    <i class="bi bi-upc-scan me-1"></i>@Html.DisplayNameFor(m => m.Code_scanne)
+                </label>
+                <div class="input-group">
+                    <input asp-for="Code_scanne" id="scanCodeInput" class="form-control border-cf2d"
+                           placeholder="Scanner ou saisir un code / N° série / modèle puis appuyer sur Entrée..." autocomplete="off" />
+                    <button type="button" id="btnLookupCode" class="btn btn-cf2d">
+                        <i class="bi bi-search me-1"></i>Vérifier
+                    </button>
+                    <button type="button" id="btnClearScanCode" class="btn btn-outline-secondary" title="Effacer le code">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+                <span asp-validation-for="Code_scanne" class="text-danger"></span>
+                <div id="scanLookupFeedback" class="mt-2 small fw-semibold text-muted"></div>
+            </div>
+        </div>
+    </div>
+
     <div class="col-md-6">
         <label asp-for="Operateur" class="form-label fw-semibold text-cf2d"></label>
         <input asp-for="Operateur" class="form-control border-cf2d" />
@@ -37,7 +59,7 @@
 
     <div class="col-md-4">
         <label asp-for="Id_produit" class="form-label fw-semibold text-cf2d">@Html.DisplayNameFor(m => m.ProduitList)</label>
-        <select asp-for="Id_produit" asp-items="Model.ProduitList" class="form-select border-cf2d">
+        <select asp-for="Id_produit" id="produitSelect" asp-items="Model.ProduitList" class="form-select border-cf2d">
             <option value="">-- Sélectionner un produit --</option>
         </select>
         <span asp-validation-for="Id_produit" class="text-danger"></span>
@@ -45,7 +67,7 @@
 
     <div class="col-md-4">
         <label asp-for="Id_colis" class="form-label fw-semibold text-cf2d">@Html.DisplayNameFor(m => m.ColisList)</label>
-        <select asp-for="Id_colis" asp-items="Model.ColisList" class="form-select border-cf2d">
+        <select asp-for="Id_colis" id="colisSelect" asp-items="Model.ColisList" class="form-select border-cf2d">
             <option value="">-- Sélectionner un colis --</option>
         </select>
         <span asp-validation-for="Id_colis" class="text-danger"></span>
