@@ -1,103 +1,250 @@
 ﻿@model IEnumerable<EcoLogistics.ViewModels.Produits.ProduitListViewModel>
+@using Microsoft.AspNetCore.Mvc.Rendering
 
 @{
     ViewData["Title"] = "Produits";
     var isAdminOrManager = User.IsInRole("Admin") || User.IsInRole("Manager");
     var searchString = Context.Request.Query["searchString"].ToString();
     var includeDeleted = Context.Request.Query["includeDeleted"].ToString().Equals("true", StringComparison.OrdinalIgnoreCase);
+
+    Guid? selectedClientId = null;
+    if (Guid.TryParse(Context.Request.Query["idClient"], out var parsedClientId))
+    {
+        selectedClientId = parsedClientId;
+    }
+
+    var clientSelectList = ViewBag.ClientList as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+    var selectedClientName = selectedClientId.HasValue
+        ? (clientSelectList.FirstOrDefault(x => x.Value == selectedClientId.Value.ToString())?.Text
+           ?? Model.FirstOrDefault()?.Client_nom)
+        : null;
+
+    var itemsList = Model.ToList();
+    var totalQuantite = itemsList.Sum(x => x.Quantite ?? 0);
+
+    decimal totalPoidsKg = 0m;
+    foreach (var item in itemsList)
+    {
+        if (!string.IsNullOrWhiteSpace(item.Poids_label))
+        {
+            var match = System.Text.RegularExpressions.Regex.Match(
+                item.Poids_label,
+                @"\(\s*([0-9]+(?:[.,][0-9]+)?)\s*kg\s*\)",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+            if (!match.Success)
+            {
+                match = System.Text.RegularExpressions.Regex.Match(
+                    item.Poids_label,
+                    @"([0-9]+(?:[.,][0-9]+)?)\s*kg",
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+
+            if (match.Success && decimal.TryParse(
+                match.Groups[1].Value.Replace(',', '.'),
+                System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out var kgVal))
+            {
+                totalPoidsKg += kgVal * (item.Quantite ?? 1);
+            }
+        }
+    }
+
+    var resumeParCode = itemsList
+        .GroupBy(x => new
+        {
+            CodeEural = x.Code_EURAL ?? "—",
+            CodeDr = x.Code_DR ?? "—"
+        })
+        .Select(g => new
+        {
+            g.Key.CodeEural,
+            g.Key.CodeDr,
+            Quantite = g.Sum(x => x.Quantite ?? 0),
+            Lignes = g.Count()
+        })
+        .OrderBy(g => g.CodeEural)
+        .ToList();
 }
 
 <div class="container-fluid px-4">
     <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
-        <h1 class="h3 mb-0 text-cf2d fw-bold">Gestion des Produits</h1>
+        <h1 class="h3 mb-0 text-cf2d fw-bold">
+            <i class="bi bi-box-seam me-2"></i>Gestion des Produits
+        </h1>
         @if (isAdminOrManager)
         {
-            <a asp-action="Create" class="btn btn-cf2d shadow-sm">
-                <i class="bi bi-plus-lg"></i> Nouveau produit
+            <a asp-action="Create" class="btn btn-cf2d fw-bold shadow-sm">
+                <i class="bi bi-plus-lg me-1"></i> Nouveau produit
             </a>
         }
     </div>
 
-    <form asp-action="Index" method="get" class="row g-2 mb-3">
-        <div class="col-md-5">
-            <input type="text" name="searchString" value="@searchString" class="form-control"
-                   placeholder="Rechercher (modèle, n° série, marque, code EURAL, notes)..." />
+    <!-- Recherche et filtres -->
+    <div class="card cf2d-card shadow-sm mb-3">
+        <div class="card-body py-3">
+            <form asp-action="Index" method="get" class="row g-2 align-items-center">
+                <div class="col-md-4">
+                    <input type="text" name="searchString" value="@searchString" class="form-control border-cf2d"
+                           placeholder="Recherche (modèle, n° série, marque, code EURAL, notes)..." />
+                </div>
+                <div class="col-md-4">
+                    <select name="idClient" class="form-select border-cf2d">
+                        <option value="">-- Tous les clients --</option>
+                        @foreach (var client in clientSelectList)
+                        {
+                            <option value="@client.Value" selected="@(selectedClientId.HasValue && client.Value == selectedClientId.Value.ToString())">
+                                @client.Text
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="includeDeleted" value="true" id="includeDeletedCheck" checked="@includeDeleted" />
+                        <label class="form-check-label small" for="includeDeletedCheck">
+                            Inclure supprimés
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-cf2d w-100">
+                        <i class="bi bi-search me-1"></i>Filtrer
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary" title="Réinitialiser">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                </div>
+            </form>
         </div>
-        <div class="col-md-3 d-flex align-items-center">
-            <div class="form-check">
-                <input class="form-check-input" type="checkbox" name="includeDeleted" value="true" id="includeDeletedCheck" @(includeDeleted ? "checked" : null) />
-                <label class="form-check-label" for="includeDeletedCheck">Inclure supprimés</label>
-            </div>
-        </div>
-        <div class="col-md-4 d-flex gap-2">
-            <button type="submit" class="btn btn-outline-cf2d"><i class="bi bi-search me-1"></i>Filtrer</button>
-            <a asp-action="Index" class="btn btn-outline-secondary text-dark border">Réinitialiser</a>
-        </div>
-    </form>
+    </div>
 
+    <!-- Bloc synthétique Client / Quantité et Poids (affiché lorsqu'un client est sélectionné) -->
+    @if (selectedClientId.HasValue)
+    {
+        <div class="card cf2d-card shadow-sm mb-3">
+            <div class="card-header bg-cf2d-header d-flex flex-wrap justify-content-between align-items-center py-2">
+                <span class="fw-bold">
+                    <i class="bi bi-building me-1"></i>
+                    Récapitulatif client : @(selectedClientName ?? "Client sélectionné")
+                </span>
+                <div class="d-flex gap-3 small">
+                    <span><strong>Lignes :</strong> @itemsList.Count</span>
+                    <span><strong>Quantité totale :</strong> @totalQuantite</span>
+                    <span><strong>Poids estimé :</strong> @totalPoidsKg.ToString("0.##") kg</span>
+                </div>
+            </div>
+            @if (resumeParCode.Any())
+            {
+                <div class="card-body py-2">
+                    <div class="small fw-semibold text-cf2d mb-2">Quantité et Poids par classification (Code EURAL / Traitement DR)</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Code EURAL / IBGE</th>
+                                    <th>Traitement (Code DR)</th>
+                                    <th class="text-end">Nb lignes</th>
+                                    <th class="text-end">Quantité</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var grp in resumeParCode)
+                                {
+                                    <tr>
+                                        <td>@grp.CodeEural</td>
+                                        <td>@grp.CodeDr</td>
+                                        <td class="text-end">@grp.Lignes</td>
+                                        <td class="text-end fw-semibold">@grp.Quantite</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Tableau principal des produits -->
     <div class="card cf2d-card shadow-sm">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="bg-cf2d-header">
                     <tr>
-
+                        <th>N° de série</th>
                         <th>Modèle</th>
-                        <th>N° série</th>
-                        <th>Client</th>
                         <th>Marque</th>
-                        <th>Colis</th>
+                        <th>Divers</th>
+                        <th class="text-end">Quantité</th>
+                        <th>Poids</th>
+                        <th>N° palette</th>
                         <th>Code EURAL</th>
                         <th>Code DR</th>
-                        <th>Quantité</th>
-                        <th>Palette</th>
-                        <th>Poids</th>
-                        <th>Divers</th>
-                        <th>Statut</th>
+                        <th>Colis</th>
+                        <th>Client</th>
+                        <th>Notes</th>
+                        @if (includeDeleted)
+                        {
+                            <th>État</th>
+                        }
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @if (!Model.Any())
+                    @if (!itemsList.Any())
                     {
                         <tr>
-                            <td colspan="13" class="text-center text-muted py-4">Aucun produit trouvé.</td>
+                            <td colspan="@(includeDeleted ? 14 : 13)" class="text-center text-muted py-4">
+                                Aucun produit trouvé.
+                            </td>
                         </tr>
                     }
                     else
                     {
-                        @foreach (var item in Model)
+                        @foreach (var item in itemsList)
                         {
                             <tr class="shadow-hover @(item.Is_deleted ? "table-secondary text-muted" : "")">
-  
+                                <td class="fw-semibold">@item.N_serie</td>
                                 <td>@item.Modele</td>
-                                <td>@item.N_serie</td>
-                                <td>@item.Client_nom</td>
                                 <td>@item.Marque_nom</td>
-                                <td>@item.Colis_label</td>
+                                <td>@item.Divers_nom</td>
+                                <td class="text-end fw-semibold">@item.Quantite</td>
+                                <td>@item.Poids_label</td>
+                                <td>@item.N_palette</td>
                                 <td>@item.Code_EURAL</td>
                                 <td>@item.Code_DR</td>
-                                <td>@item.Quantite</td>
-                                <td>@item.N_palette</td>
-                                <td>@item.Poids_label</td>
-                                <td>@item.Divers_nom</td>
-                                <td>
-                                    @if (item.Is_deleted)
-                                    {
-                                        <span class="badge bg-danger">Supprimé</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-success">Actif</span>
-                                    }
-                                </td>
+                                <td>@item.Colis_label</td>
+                                <td>@item.Client_nom</td>
+                                <td>@item.Notes</td>
+                                @if (includeDeleted)
+                                {
+                                    <td>
+                                        @if (item.Is_deleted)
+                                        {
+                                            <span class="badge bg-danger">Supprimé</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Actif</span>
+                                        }
+                                    </td>
+                                }
                                 <td class="text-end text-nowrap">
-                                    <a asp-action="Details" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-cf2d">Détails</a>
+                                    <a asp-action="Details" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-cf2d" title="Détails">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
                                     @if (isAdminOrManager)
                                     {
-                                        <a asp-action="Edit" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-warning">Modifier</a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
                                         @if (!item.Is_deleted)
                                         {
-                                            <a asp-action="Delete" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-danger">Supprimer</a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id_produit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
                                         }
                                     }
                                 </td>

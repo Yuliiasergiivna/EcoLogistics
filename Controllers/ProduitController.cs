@@ -19,7 +19,7 @@ namespace EcoLogistics.Controllers
         }
         // GET: Index
         [HttpGet]
-        public async Task<IActionResult> Index(string? searchString, Guid? idClient, int? idMarque, int? idCodeEural, bool includeDeleted=false)
+        public async Task<IActionResult> Index(string? searchString, Guid? idClient, int? idMarque, int? idCodeEural, bool includeDeleted = false)
         {
             var query = _context.Produits
                 .AsNoTracking()
@@ -32,7 +32,20 @@ namespace EcoLogistics.Controllers
                 .Include(p => p.Divers)
                 .AsQueryable();
 
-            if(!includeDeleted)
+                    var clients = await _context.Clients
+            .AsNoTracking()
+            .Where(c => !c.Is_deleted)
+            .OrderBy(c => c.Nom_entreprise)
+            .Select(c => new { c.Id_client, c.Nom_entreprise })
+            .ToListAsync();
+
+            ViewBag.ClientList = clients.Select(c => new SelectListItem
+            {
+                Value = c.Id_client.ToString(),
+                Text = c.Nom_entreprise ?? string.Empty
+            }).ToList();
+
+            if (!includeDeleted)
             {
                 query = query.Where(p => !p.Is_deleted);
             }
@@ -49,23 +62,53 @@ namespace EcoLogistics.Controllers
                 );
             }
 
-            if(idClient.HasValue)
+            if (idClient.HasValue)
             {
                 query = query.Where(p => p.Id_client == idClient.Value);
             }
 
-            if(idMarque.HasValue)
+            if (idMarque.HasValue)
             {
                 query = query.Where(p => p.Id_marque == idMarque.Value);
             }
 
-            if(idCodeEural.HasValue)
+            if (idCodeEural.HasValue)
             {
                 query = query.Where(p => p.Id_code_EURAL == idCodeEural.Value);
             }
+            var rawItems = await query
+            .OrderByDescending(p => p.Id_produit)
+            .Select(p => new
+            {
+                p.Id_produit,
+                p.Modele,
+                p.N_serie,
+                p.Quantite,
+                p.N_palette,
+                p.Notes,
+                p.Created_at,
+                p.Updated_at,
+                p.Is_deleted,
+                p.Id_client,
+                Client_nom = p.Client != null ? p.Client.Nom_entreprise : null,
+                p.Id_colis,
+                Colis_contenant = p.Colis != null ? p.Colis.Contenant : null,
+                Colis_contenu = p.Colis != null ? p.Colis.Contenu : null,
+                p.Id_code_EURAL,
+                Code_EURAL = p.CodeEURAL != null ? p.CodeEURAL.Code_EURAL : null,
+                p.Id_code_DR,
+                Code_DR = p.CodeDR != null ? p.CodeDR.Code_DR : null,
+                p.Id_marque,
+                Marque_nom = p.Marques != null ? p.Marques.Nom_marque : null,
+                p.Id_poids,
+                Poids_designation = p.Poids != null ? p.Poids.Designation : null,
+                Poids_valeur = p.Poids != null ? (decimal?)p.Poids.Poids_valeur : null,
+                p.Id_divers,
+                Divers_nom = p.Divers != null ? p.Divers.Nom : null
+            })
+            .ToListAsync();
 
-            var items = await query
-                .OrderByDescending(p =>p.Id_produit)
+            var items = rawItems
                 .Select(p => new ProduitListViewModel
                 {
                     Id_produit = p.Id_produit,
@@ -78,21 +121,26 @@ namespace EcoLogistics.Controllers
                     Updated_at = p.Updated_at,
                     Is_deleted = p.Is_deleted,
                     Id_client = p.Id_client,
-                    Client_nom = p.Client != null ? p.Client.Nom_entreprise : null,
+                    Client_nom = p.Client_nom,
                     Id_colis = p.Id_colis,
-                    Colis_label = p.Colis != null ? $"{p.Colis.Contenant}/{p.Colis.Contenu}".Trim(' ','/') : null,
+                    Colis_label = (p.Colis_contenant != null || p.Colis_contenu != null) 
+                            ? $"{p.Colis_contenant}/{p.Colis_contenu}".Trim(' ', '/') : null,
                     Id_code_EURAL = p.Id_code_EURAL,
-                    Code_EURAL = p.CodeEURAL != null ? p.CodeEURAL.Code_EURAL : null,
+                    Code_EURAL = p.Code_EURAL,
                     Id_code_DR = p.Id_code_DR,
-                    Code_DR = p.CodeDR != null ? p.CodeDR.Code_DR : null,
+                    Code_DR = p.Code_DR,
                     Id_marque = p.Id_marque,
-                    Marque_nom = p.Marques != null ? p.Marques.Nom_marque : null,
+                    Marque_nom = p.Marque_nom,
                     Id_poids = p.Id_poids,
-                    Poids_label = p.Poids != null ? $"{p.Poids.Designation} ({p.Poids.Poids_valeur:0.##} kg)" : null,
+                    Poids_label = p.Poids_valeur.HasValue 
+                            ?(!string.IsNullOrWhiteSpace(p.Poids_designation)) 
+                                ? $"{p.Poids_designation} ({p.Poids_valeur.Value:0.##} kg)" 
+                                : $"{p.Poids_valeur.Value:0.##} kg" 
+                                : p.Poids_designation,
                     Id_divers = p.Id_divers,
-                    Divers_nom = p.Divers != null ? p.Divers.Nom : null
+                    Divers_nom = p.Divers_nom
                 })
-                .ToListAsync();
+                .ToList();
 
             return View(items);
         }
@@ -116,7 +164,7 @@ namespace EcoLogistics.Controllers
                 .Include(p => p.Divers)
                 .FirstOrDefaultAsync(m => m.Id_produit == id);
 
-            if(produit == null)
+            if (produit == null)
             {
                 return NotFound();
             }
@@ -173,27 +221,27 @@ namespace EcoLogistics.Controllers
 
             var now = DateTime.Now;
             var produit = new Produit
-                {
-                    Modele = vm.Modele,
-                    N_serie = vm.N_serie,
-                    Quantite = vm.Quantite,
-                    N_palette = vm.N_palette,
-                    Notes = vm.Notes,
-                    Created_at = now,
-                    Updated_at = now,
-                    Is_deleted = false,
-                    Id_client = vm.Id_client,
-                    Id_colis = vm.Id_colis,
-                    Id_code_EURAL = vm.Id_code_EURAL,
-                    Id_code_DR = vm.Id_code_DR,
-                    Id_marque = vm.Id_marque,
-                    Id_poids = vm.Id_poids,
-                    Id_divers = vm.Id_divers
-                };
-                _context.Produits.Add(produit);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            
+            {
+                Modele = vm.Modele,
+                N_serie = vm.N_serie,
+                Quantite = vm.Quantite,
+                N_palette = vm.N_palette,
+                Notes = vm.Notes,
+                Created_at = now,
+                Updated_at = now,
+                Is_deleted = false,
+                Id_client = vm.Id_client,
+                Id_colis = vm.Id_colis,
+                Id_code_EURAL = vm.Id_code_EURAL,
+                Id_code_DR = vm.Id_code_DR,
+                Id_marque = vm.Id_marque,
+                Id_poids = vm.Id_poids,
+                Id_divers = vm.Id_divers
+            };
+            _context.Produits.Add(produit);
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+
         }
 
         // GET: Edit
@@ -202,7 +250,7 @@ namespace EcoLogistics.Controllers
         public async Task<IActionResult> Edit(int? id)
         {
 
-            if(id == null)
+            if (id == null)
             {
                 return NotFound();
             }
@@ -251,28 +299,28 @@ namespace EcoLogistics.Controllers
                 return View(vm);
             }
 
-                var produit = await _context.Produits.FindAsync(id);
-                if (produit == null)
-                {
-                    return NotFound();
-                }
-                produit.Modele = vm.Modele;
-                produit.N_serie = vm.N_serie;
-                produit.Quantite = vm.Quantite;
-                produit.N_palette = vm.N_palette;
-                produit.Notes = vm.Notes;
-                produit.Updated_at = DateTime.Now;
-                produit.Id_client = vm.Id_client;
-                produit.Id_colis = vm.Id_colis;
-                produit.Id_code_EURAL = vm.Id_code_EURAL;
-                produit.Id_code_DR = vm.Id_code_DR;
-                produit.Id_marque = vm.Id_marque;
-                produit.Id_poids = vm.Id_poids;
-                produit.Id_divers = vm.Id_divers;
+            var produit = await _context.Produits.FindAsync(id);
+            if (produit == null)
+            {
+                return NotFound();
+            }
+            produit.Modele = vm.Modele;
+            produit.N_serie = vm.N_serie;
+            produit.Quantite = vm.Quantite;
+            produit.N_palette = vm.N_palette;
+            produit.Notes = vm.Notes;
+            produit.Updated_at = DateTime.Now;
+            produit.Id_client = vm.Id_client;
+            produit.Id_colis = vm.Id_colis;
+            produit.Id_code_EURAL = vm.Id_code_EURAL;
+            produit.Id_code_DR = vm.Id_code_DR;
+            produit.Id_marque = vm.Id_marque;
+            produit.Id_poids = vm.Id_poids;
+            produit.Id_divers = vm.Id_divers;
 
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+
         }
 
         // GET: Delete
