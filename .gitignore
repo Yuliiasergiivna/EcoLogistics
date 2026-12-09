@@ -363,3 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 # Local App Settings (Secret Keys / DB Passwords)
 appsettings.Development.json
+appsettings.json
