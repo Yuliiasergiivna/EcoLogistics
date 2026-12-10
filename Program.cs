@@ -28,6 +28,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddScoped<CatalogueImportService>();
+builder.Services.AddScoped<ProduitImportService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

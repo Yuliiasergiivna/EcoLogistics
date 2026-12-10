@@ -1,0 +1,99 @@
+﻿@{
+    ViewData["Title"] = "Import Excel - Produits";
+    var warnings = ViewBag.Warnings as IEnumerable<string>;
+}
+
+<div class="container-fluid px-4">
+    <h1 class="h3 fw-bold text-cf2d mt-4 mb-1">
+        <i class="bi bi-file-earmark-excel me-2"></i>Importation Excel — Produits
+    </h1>
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Accueil</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Produit" asp-action="Index">Produits</a></li>
+        <li class="breadcrumb-item active">Import Excel</li>
+    </ol>
+
+    @if (ViewBag.Success != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@ViewBag.Success
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@ViewBag.Error
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (warnings != null && warnings.Any())
+    {
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+            <div class="fw-bold mb-1">
+                <i class="bi bi-exclamation-circle-fill me-1"></i>Avertissements lors de l'importation :
+            </div>
+            <ul class="mb-0 ps-3 small">
+                @foreach (var w in warnings)
+                {
+                    <li>@w</li>
+                }
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card cf2d-card shadow-sm rounded-4">
+                <div class="card-header bg-cf2d-header py-3 rounded-top-4">
+                    <h5 class="mb-0 fw-bold">
+                        <i class="bi bi-upload me-2"></i>Charger une fiche client Excel
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-controller="ProduitImport" asp-action="Upload" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-4">
+                            <label for="excelFile" class="form-label fw-bold">Fichier Excel (.xlsx, .xls, .xlsm)</label>
+                            <input type="file" id="excelFile" name="excelFile" class="form-control border-cf2d"
+                                   accept=".xlsx,.xls,.xlsm" required />
+                            <div class="form-text">
+                                Le tableau principal est lu à partir de la ligne 28 jusqu'à la colonne <strong>J</strong>.
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a asp-controller="Produit" asp-action="Index" class="btn btn-outline-cf2d">
+                                <i class="bi bi-arrow-left me-1"></i> Retour aux produits
+                            </a>
+
+                            <button type="submit" class="btn btn-cf2d fw-bold">
+                                <i class="bi bi-file-earmark-arrow-up me-1"></i> Importer
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card cf2d-card shadow-sm rounded-4 bg-light">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-cf2d mb-3">
+                        <i class="bi bi-info-circle me-1"></i> Règles de lecture de la feuille client
+                    </h6>
+                    <ul class="small text-secondary mb-0 ps-3">
+                        <li class="mb-2"><strong>Client :</strong> identifié via l'en-tête (<code>Numéro client</code>, <code>Producteur</code>, <code>N° Entreprise</code> ou <code>E-mail</code>).</li>
+                        <li class="mb-2"><strong>Traitement / Colis :</strong> détection des options (<code>Enlever hdd</code>, <code>Simple formatage</code>, <code>Formatage 1 passe</code>, <code>Formatage trois passes</code>) et liaison par <code>N° de Palette</code>.</li>
+                        <li class="mb-2"><strong>Codes EURAL / DR :</strong> associés via le tableau intermédiaire <em>Quantité et Poids</em>.</li>
+                        <li><strong>Produits :</strong> lecture à partir de la ligne 28, limitée aux colonnes <strong>A à J</strong>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
