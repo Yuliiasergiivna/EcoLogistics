@@ -1,10 +1,12 @@
-﻿using EcoLogistics.Data;
+﻿
+using EcoLogistics.Data;
 using EcoLogistics.Models.Produits;
 using EcoLogistics.ViewModels.Produits;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using EcoLogistics.ViewModels;
 
 namespace EcoLogistics.Controllers
 {
@@ -19,10 +21,33 @@ namespace EcoLogistics.Controllers
         }
         // GET: Index
         [HttpGet]
-        public async Task<IActionResult> Index(string? searchString, Guid? idClient, int? idMarque, int? idCodeEural, bool includeDeleted = false)
+        public async Task<IActionResult> Index(string? searchString, Guid? idClient, int? idMarque, int? idCodeEural, int? year,string? enlevement, bool includeDeleted = false)
         {
-            var query = _context.Produits
-                .AsNoTracking()
+            var baseQuery = _context.Produits
+            .AsNoTracking()
+            .Where(p => includeDeleted || !p.Is_deleted);
+
+            var yearsFromDb = await baseQuery
+                .Where(p => p.Created_at.HasValue)
+                .Select(p => p.Created_at!.Value.Year)
+                .Distinct()
+                .ToListAsync();
+
+            foreach (var defaultYear in new[] { 2024, 2025, 2026, 2027 })
+            {
+                if (!yearsFromDb.Contains(defaultYear))
+                {
+                    yearsFromDb.Add(defaultYear);
+                }
+            }
+
+            yearsFromDb = yearsFromDb.OrderBy(y => y).ToList();
+            int selectedYear = year ?? DateTime.Now.Year;
+            ViewBag.AvailableYears = yearsFromDb;
+            ViewBag.SelectedYear = selectedYear;
+            ViewBag.SelectedEnlevement = enlevement;
+
+            var query = baseQuery
                 .Include(p => p.Client)
                 .Include(p => p.Colis)
                 .Include(p => p.CodeEURAL)
@@ -30,7 +55,7 @@ namespace EcoLogistics.Controllers
                 .Include(p => p.Marques)
                 .Include(p => p.Poids)
                 .Include(p => p.Divers)
-                .AsQueryable();
+                .Where(p => p.Created_at.HasValue && p.Created_at.Value.Year == selectedYear);
 
                     var clients = await _context.Clients
             .AsNoTracking()
@@ -42,7 +67,8 @@ namespace EcoLogistics.Controllers
             ViewBag.ClientList = clients.Select(c => new SelectListItem
             {
                 Value = c.Id_client.ToString(),
-                Text = c.Nom_entreprise ?? string.Empty
+                Text = c.Nom_entreprise ?? string.Empty,
+                Selected = idClient.HasValue && c.Id_client == idClient.Value
             }).ToList();
 
             if (!includeDeleted)
@@ -108,6 +134,52 @@ namespace EcoLogistics.Controllers
             })
             .ToListAsync();
 
+                var enlevementSummaries = rawItems
+                .Select(p => new
+                {
+                    Tag = ExtractEnlevementTag(p.Colis_contenu) ?? ExtractEnlevementTag(p.Notes),
+                    Client = p.Client_nom ?? "Client inconnu",
+                    Quantite = p.Quantite ?? 0
+                })
+                .Where(x => !string.IsNullOrWhiteSpace(x.Tag))
+                .GroupBy(x => x.Tag!, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new EcoLogistics.ViewModels.Produits.EnlevementSummaryItem
+                {
+                    Tag = g.Key,
+                    ClientNom = g.Select(x => x.Client).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c)) ?? "—",
+                    NbLignes = g.Count(),
+                    TotalQuantite = g.Sum(x => x.Quantite)
+                })
+                .OrderBy(x => x.Tag)
+                .ToList();
+
+                ViewBag.EnlevementSummaries = enlevementSummaries;
+
+            var enlevementsInYear = rawItems
+        .Select(p => ExtractEnlevementTag(p.Colis_contenu) ?? ExtractEnlevementTag(p.Notes))
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(x => x)
+        .ToList();
+
+            ViewBag.EnlevementList = enlevementsInYear.Select(e => new SelectListItem
+            {
+                Value = e,
+                Text = e,
+                Selected = !string.IsNullOrWhiteSpace(enlevement) &&
+                           string.Equals(e, enlevement, StringComparison.OrdinalIgnoreCase)
+            }).ToList();
+
+            if (!string.IsNullOrWhiteSpace(enlevement))
+            {
+                rawItems = rawItems
+                    .Where(p => string.Equals(
+                        ExtractEnlevementTag(p.Colis_contenu) ?? ExtractEnlevementTag(p.Notes),
+                        enlevement,
+                        StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
             var items = rawItems
                 .Select(p => new ProduitListViewModel
                 {
@@ -137,6 +209,141 @@ namespace EcoLogistics.Controllers
                                 ? $"{p.Poids_designation} ({p.Poids_valeur.Value:0.##} kg)" 
                                 : $"{p.Poids_valeur.Value:0.##} kg" 
                                 : p.Poids_designation,
+                    Id_divers = p.Id_divers,
+                    Divers_nom = p.Divers_nom
+                })
+                .ToList();
+
+            return View(items);
+        }
+        // GET: DetailEnlevement
+        [HttpGet]
+        public async Task<IActionResult> DetailEnlevement(
+            string? enlevement,
+            int? year,
+            string? searchString,
+            Guid? idClient,
+            bool includeDeleted = false)
+        {
+            if (string.IsNullOrWhiteSpace(enlevement))
+            {
+                return RedirectToAction(nameof(Index), new { year });
+            }
+
+            int selectedYear = year ?? DateTime.Now.Year;
+            ViewBag.SelectedYear = selectedYear;
+            ViewBag.SelectedEnlevement = enlevement;
+
+            var clients = await _context.Clients
+                .AsNoTracking()
+                .Where(c => !c.Is_deleted)
+                .OrderBy(c => c.Nom_entreprise)
+                .Select(c => new { c.Id_client, c.Nom_entreprise })
+                .ToListAsync();
+
+            ViewBag.ClientList = clients.Select(c => new SelectListItem
+            {
+                Value = c.Id_client.ToString(),
+                Text = c.Nom_entreprise ?? string.Empty,
+                Selected = idClient.HasValue && c.Id_client == idClient.Value
+            }).ToList();
+
+            var query = _context.Produits
+                .AsNoTracking()
+                .Include(p => p.Client)
+                .Include(p => p.Colis)
+                .Include(p => p.CodeEURAL)
+                .Include(p => p.CodeDR)
+                .Include(p => p.Marques)
+                .Include(p => p.Poids)
+                .Include(p => p.Divers)
+                .Where(p => includeDeleted || !p.Is_deleted)
+                .Where(p => p.Created_at.HasValue && p.Created_at.Value.Year == selectedYear);
+
+            if (idClient.HasValue)
+            {
+                query = query.Where(p => p.Id_client == idClient.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchString))
+            {
+                searchString = searchString.Trim();
+                query = query.Where(p =>
+                    (p.Modele != null && p.Modele.Contains(searchString)) ||
+                    (p.N_serie != null && p.N_serie.Contains(searchString)) ||
+                    (p.Notes != null && p.Notes.Contains(searchString)) ||
+                    (p.Marques != null && p.Marques.Nom_marque != null && p.Marques.Nom_marque.Contains(searchString)) ||
+                    (p.CodeEURAL != null && p.CodeEURAL.Code_EURAL != null && p.CodeEURAL.Code_EURAL.Contains(searchString))
+                );
+            }
+
+            var rawItems = await query
+                .OrderBy(p => p.N_palette)
+                .ThenBy(p => p.Id_produit)
+                .Select(p => new
+                {
+                    p.Id_produit,
+                    p.Modele,
+                    p.N_serie,
+                    p.Quantite,
+                    p.N_palette,
+                    p.Notes,
+                    p.Created_at,
+                    p.Updated_at,
+                    p.Is_deleted,
+                    p.Id_client,
+                    Client_nom = p.Client != null ? p.Client.Nom_entreprise : null,
+                    p.Id_colis,
+                    Colis_contenant = p.Colis != null ? p.Colis.Contenant : null,
+                    Colis_contenu = p.Colis != null ? p.Colis.Contenu : null,
+                    p.Id_code_EURAL,
+                    Code_EURAL = p.CodeEURAL != null ? p.CodeEURAL.Code_EURAL : null,
+                    p.Id_code_DR,
+                    Code_DR = p.CodeDR != null ? p.CodeDR.Code_DR : null,
+                    p.Id_marque,
+                    Marque_nom = p.Marques != null ? p.Marques.Nom_marque : null,
+                    p.Id_poids,
+                    Poids_designation = p.Poids != null ? p.Poids.Designation : null,
+                    Poids_valeur = p.Poids != null ? (decimal?)p.Poids.Poids_valeur : null,
+                    p.Id_divers,
+                    Divers_nom = p.Divers != null ? p.Divers.Nom : null
+                })
+                .ToListAsync();
+
+            var items = rawItems
+                .Where(p => string.Equals(
+                    ExtractEnlevementTag(p.Colis_contenu) ?? ExtractEnlevementTag(p.Notes),
+                    enlevement,
+                    StringComparison.OrdinalIgnoreCase))
+                .Select(p => new ProduitListViewModel
+                {
+                    Id_produit = p.Id_produit,
+                    Modele = p.Modele,
+                    N_serie = p.N_serie,
+                    Quantite = p.Quantite,
+                    N_palette = p.N_palette,
+                    Notes = p.Notes,
+                    Created_at = p.Created_at,
+                    Updated_at = p.Updated_at,
+                    Is_deleted = p.Is_deleted,
+                    Id_client = p.Id_client,
+                    Client_nom = p.Client_nom,
+                    Id_colis = p.Id_colis,
+                    Colis_label = (p.Colis_contenant != null || p.Colis_contenu != null)
+                        ? $"{p.Colis_contenant}/{p.Colis_contenu}".Trim(' ', '/')
+                        : null,
+                    Id_code_EURAL = p.Id_code_EURAL,
+                    Code_EURAL = p.Code_EURAL,
+                    Id_code_DR = p.Id_code_DR,
+                    Code_DR = p.Code_DR,
+                    Id_marque = p.Id_marque,
+                    Marque_nom = p.Marque_nom,
+                    Id_poids = p.Id_poids,
+                    Poids_label = p.Poids_valeur.HasValue
+                        ? (!string.IsNullOrWhiteSpace(p.Poids_designation)
+                            ? $"{p.Poids_designation} ({p.Poids_valeur.Value:0.##} kg)"
+                            : $"{p.Poids_valeur.Value:0.##} kg")
+                        : p.Poids_designation,
                     Id_divers = p.Id_divers,
                     Divers_nom = p.Divers_nom
                 })
@@ -378,6 +585,13 @@ namespace EcoLogistics.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+
+        private static string? ExtractEnlevementTag(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            var match = System.Text.RegularExpressions.Regex.Match(text, @"Enl\.\s*[^|—\r\n]+", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return match.Success ? match.Value.Trim() : null;
+        }
         private async Task PopulateSelectListsAsync(ProduitFormViewModel vm)
         {
             vm.ClientList = await _context.Clients
@@ -469,6 +683,13 @@ namespace EcoLogistics.Controllers
                     Text = d.Nom ?? string.Empty
                 })
                 .ToListAsync();
+        }
+        public class EnlevementSummaryItem
+        {
+            public string Tag { get; set; } = string.Empty;
+            public string ClientNom { get; set; } = string.Empty;
+            public int NbLignes { get; set; }
+            public int TotalQuantite { get; set; }
         }
     }
 }

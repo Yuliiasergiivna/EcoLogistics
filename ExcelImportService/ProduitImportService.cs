@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using EcoLogistics.Models.Produits;
 using Microsoft.EntityFrameworkCore;
 using EcoLogistics.Models.Catalogues;
+using System.Text;
 
 namespace EcoLogistics.ExcelImportService
 {
@@ -16,7 +17,13 @@ namespace EcoLogistics.ExcelImportService
                 bool EnleverHdd,
                 bool SimpleFormatage,
                 bool Formatage1Passe,
-                bool Formatage3Passes
+                bool Formatage3Passes,
+                bool DestructionPhysique
+                );
+
+            private record EnlevementInfo(
+                string? NumeroEnlevement,
+                string? DateCollecte
                 );
         private readonly ApplicationDbContext _dbContext;
 
@@ -44,24 +51,27 @@ namespace EcoLogistics.ExcelImportService
                 return (0, warnings);
             }
 
+            int maxScanCol = Math.Min(lastCol, BlueTableMaxCol);
             //1 Recherche d'un client via l'en-tête (N° Entreprise / E-mail / Lieu)
-            var clientId = await ResolveClientIdAsync(ws, lastRow, Math.Min(lastCol, BlueTableMaxCol), warnings);
+            var clientId = await ResolveClientIdAsync(ws, lastRow, maxScanCol, warnings);
 
             if (!clientId.HasValue)
             {
                 return (0, warnings);
 
             }
+            // 1b. N° Enlèvement и Date de collecte
+            var enlevementInfo = ExtractEnlevementInfo(ws, lastRow, maxScanCol);
             //2. Lisons les indicateurs de traitement depuis le bloc de droite("Enlever hdd", "Formatage trois passes").
-            var formattingRules = DetectFormattingAndFormattingRules(ws, lastRow, Math.Min(lastCol, BlueTableMaxCol));
+            var formattingRules = DetectFormattingAndFormattingRules(ws, lastRow, maxScanCol);
 
             //3. Lisons la table de correspondance à partir de la table intermédiaire "Quantité et Poids".
             var categoryCodeMap = ParseSummaryCodesMap(ws, lastRow,Math.Min(lastCol, 8));
 
             //4. Lisons les produits à partir de la table principale "Produits".
-            int headerRow = HasExpectedProductHeader(ws, BlueTableHeaderRow, Math.Min(lastCol, BlueTableMaxCol))
+            int headerRow = HasExpectedProductHeader(ws, BlueTableHeaderRow, maxScanCol)
             ? BlueTableHeaderRow
-            : FindProductHeaderRow(ws, lastRow, Math.Min(lastCol, BlueTableMaxCol));
+            : FindProductHeaderRow(ws, lastRow, maxScanCol);
 
             if (headerRow == 0)
             {
@@ -69,18 +79,30 @@ namespace EcoLogistics.ExcelImportService
                 return (0, warnings);
             }
 
-            var colMap = MapProductColumns(ws, headerRow, Math.Min(lastCol, BlueTableMaxCol));
+            var colMap = MapProductColumns(ws, headerRow, maxScanCol);
             var marques = await _dbContext.Marques.AsNoTracking().ToListAsync();
             var diversList = await _dbContext.Divers.AsNoTracking().ToListAsync();
             var poidsList = await _dbContext.Poids.AsNoTracking().ToListAsync();
             var codesEural = await _dbContext.CodeEURALs.AsNoTracking().ToListAsync();
             var codesDr = await _dbContext.CodeDRs.AsNoTracking().ToListAsync();
 
-            var paletteToColisId = new Dictionary<int, int>();
+            var paletteToColisId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var now = DateTime.Now;
-            int maxScanCol = Math.Min(lastCol, BlueTableMaxCol);
 
-            for(int row = headerRow + 1; row <= lastRow; row++)
+            string enlevementTag = FormatEnlevementTag(enlevementInfo);
+            DateTime recordDate = now;
+            if (!string.IsNullOrWhiteSpace(enlevementInfo.DateCollecte) &&
+                DateTime.TryParseExact(
+                    enlevementInfo.DateCollecte.Trim(),
+                    new[] { "dd-MM-yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "d-M-yyyy", "d/M/yyyy", "dd.MM.yyyy" },
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var parsedCollecteDate))
+            {
+                recordDate = parsedCollecteDate;
+            }
+
+            for (int row = headerRow + 1; row <= lastRow; row++)
             {
                 var typeVal = GetCol(ws, row, colMap, "type", maxScanCol);
                 var marqueVal = GetCol(ws, row, colMap, "marque", maxScanCol);
@@ -112,64 +134,72 @@ namespace EcoLogistics.ExcelImportService
                 int? quantite = ParseNullableInt(quantiteRaw);
                 int? nPalette = ParseNullableInt(paletteRaw);
 
+                int? idDivers = ResolveDiversId(diversList, diversVal);
+
                 int? colisId = null;
 
                 if (nPalette.HasValue)
                 {
                     int paletteKey = nPalette.Value;
-                    if (!paletteToColisId.TryGetValue(paletteKey, out var existingColisId))
+                    string batchPaletteKey = $"{enlevementInfo.NumeroEnlevement ?? "default"}|{enlevementInfo.DateCollecte ?? "default"}|{paletteKey}";
+                    if (!paletteToColisId.TryGetValue(batchPaletteKey, out var existingColisId))
                     {
+                        var rawContent = diversVal ?? typeVal ?? modeleVal;
+                        var contenuWithBatch = string.IsNullOrWhiteSpace(enlevementTag) ? rawContent :(string.IsNullOrWhiteSpace(rawContent) ? enlevementTag : $"{enlevementTag} - {rawContent} ");
                         var colis = new Colis
                         {
-                            Contenant = $"Palette {nPalette.Value}",
-                            Contenu = diversVal ?? typeVal ?? modeleVal,
+                            Contenant = $"Palette {paletteKey}",
+                            Contenu = Truncate( contenuWithBatch,60),
                             HDD = formattingRules.EnleverHdd ? "Enlever HDD" : null,
                             Is_simple_formatage = formattingRules.SimpleFormatage,
                             Is_formatage1_passe = formattingRules.Formatage1Passe,
-                            Is_formatage3_passes = formattingRules.Formatage3Passes
+                            Is_formatage3_passes = formattingRules.Formatage3Passes,
+                            Is_destruction_physique = formattingRules.DestructionPhysique,
+                            Id_divers = idDivers
                         };
                         _dbContext.Colis.Add(colis);
                         await _dbContext.SaveChangesAsync();
 
                         existingColisId = colis.Id_colis;
-                        paletteToColisId[paletteKey] = existingColisId;
+                        paletteToColisId[batchPaletteKey] = existingColisId;
                     }
                     colisId = existingColisId;
                 }
 
                 int? idMarque = !string.IsNullOrWhiteSpace(marqueVal)
-                    ? marques.FirstOrDefault(m => string.Equals(m.Nom_marque?.Trim(), marqueVal.Trim(), StringComparison.OrdinalIgnoreCase))?.Id_marque
+                    ? marques.FirstOrDefault(m => !string.IsNullOrWhiteSpace(m.Nom_marque) && 
+                    NormalizeText(m.Nom_marque) == NormalizeText(marqueVal))?.Id_marque
                     : null;
 
-                int? idDivers = null;
-                    if(!string.IsNullOrWhiteSpace(diversVal))
-                {
-                    var cleanDivers = diversVal.Trim();
-                    var normDivers = NormalizeText(cleanDivers);
+                //int? idDivers = null;
+                //    if(!string.IsNullOrWhiteSpace(diversVal))
+                //{
+                //    var cleanDivers = diversVal.Trim();
+                //    var normDivers = NormalizeText(cleanDivers);
 
-                    var existingDivers = diversList.FirstOrDefault(d =>
-                        !string.IsNullOrWhiteSpace(d.Nom) &&
-                        NormalizeText(d.Nom) == normDivers);
+                //    var existingDivers = diversList.FirstOrDefault(d =>
+                //        !string.IsNullOrWhiteSpace(d.Nom) &&
+                //        NormalizeText(d.Nom) == normDivers);
 
-                    if (existingDivers == null)
-                    {
-                        var newDivers = new EcoLogistics.Models.Catalogues.Divers
-                        {
-                            Nom = Truncate(cleanDivers, 100)
-                        };
-                        _dbContext.Divers.Add(newDivers);
-                        await _dbContext.SaveChangesAsync();
+                //    if (existingDivers == null)
+                //    {
+                //        var newDivers = new EcoLogistics.Models.Catalogues.Divers
+                //        {
+                //            Nom = Truncate(cleanDivers, 100)
+                //        };
+                //        _dbContext.Divers.Add(newDivers);
+                //        await _dbContext.SaveChangesAsync();
 
-                        diversList.Add(newDivers);
-                        idDivers = newDivers.Id_divers;
-                    }
-                    else
-                    {
-                        idDivers = existingDivers.Id_divers;
-                    }
-                }
+                //        diversList.Add(newDivers);
+                //        idDivers = newDivers.Id_divers;
+                //    }
+                //    else
+                //    {
+                //        idDivers = existingDivers.Id_divers;
+                //    }
+                //}
 
-                int? idPoids = ResolvePoidsId(poidsList, diversVal, typeVal);
+                int? idPoids = ResolvePoidsId(poidsList, diversVal, typeVal, poidsRaw);
 
                 string? lookupCategory = !string.IsNullOrWhiteSpace(typeVal) ? typeVal.Trim() : diversVal?.Trim();
                 int? idCodeEural = null;
@@ -178,7 +208,7 @@ namespace EcoLogistics.ExcelImportService
                 if (!string.IsNullOrWhiteSpace(lookupCategory))
                 {
                     var euralByDesc = codesEural.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Description) &&
-                        c.Description.Trim().Equals(lookupCategory, StringComparison.OrdinalIgnoreCase));
+                       NormalizeText( c.Description) == NormalizeText(lookupCategory));
 
                     if (euralByDesc != null)
                     {
@@ -199,12 +229,18 @@ namespace EcoLogistics.ExcelImportService
                 }
 
                 var finalModele = Truncate(!string.IsNullOrWhiteSpace(modeleVal) ? modeleVal : typeVal, 100);
-                var finalNotes = Truncate(
-                    !string.IsNullOrWhiteSpace(modeleVal) && !string.IsNullOrWhiteSpace(typeVal) &&
-                    !string.Equals(modeleVal, typeVal, StringComparison.OrdinalIgnoreCase)
-                        ? $"Type: {typeVal}".Trim() + (string.IsNullOrWhiteSpace(notesVal) ? "" : $" | {notesVal}")
-                        : notesVal,
-                    255);
+
+                var noteParts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(typeVal))
+                    noteParts.Add($"Type: {typeVal.Trim()}");
+                if (!string.IsNullOrWhiteSpace(enlevementInfo.NumeroEnlevement))
+                    noteParts.Add($"Enl. {enlevementInfo.NumeroEnlevement.Trim()}");
+                if (!string.IsNullOrWhiteSpace(enlevementInfo.DateCollecte))
+                    noteParts.Add(enlevementInfo.DateCollecte.Trim());
+                if (!string.IsNullOrWhiteSpace(notesVal))
+                    noteParts.Add(notesVal.Trim());
+
+                var finalNotes = Truncate(string.Join(" | ", noteParts), 255);
 
                  var produit = new Produit
                 {
@@ -213,7 +249,7 @@ namespace EcoLogistics.ExcelImportService
                     Quantite = quantite,
                     N_palette = nPalette,
                     Notes = finalNotes,
-                    Created_at = now,
+                    Created_at = recordDate,
                     Updated_at = now,
                     Is_deleted = false,
                     Id_client = clientId.Value,
@@ -223,7 +259,7 @@ namespace EcoLogistics.ExcelImportService
                     Id_poids = idPoids,
                     Id_code_EURAL = idCodeEural,
                     Id_code_DR = idCodeDr
-                };
+                 };
 
                 _dbContext.Produits.Add(produit);
                 importedCount++;
@@ -268,6 +304,7 @@ namespace EcoLogistics.ExcelImportService
                 .AsNoTracking()
                 .Where(x => !x.Is_deleted)
                 .ToListAsync();
+
             if (!string.IsNullOrWhiteSpace(numeroEntreprise))
             {
                 var cleanNum = Regex.Replace(numeroEntreprise, @"[^0-9A-Za-z]", "");
@@ -297,19 +334,56 @@ namespace EcoLogistics.ExcelImportService
             warnings.Add($"Client introuvable (Numéro client : '{numeroClient ?? "—"}', Producteur : '{producteur ?? "—"}', N° Entreprise : '{numeroEntreprise ?? "—"}', E-mail : '{email ?? "—"}').");
             return null;
         }
+        private static EnlevementInfo ExtractEnlevementInfo(IXLWorksheet ws, int lastRow, int lastCol)
+        {
+            string? numEnl = null;
+            string? dateCollecte = null;
+
+            for (int r = 1; r <= Math.Min(15, lastRow); r++)
+            {
+                for (int c = 1; c <= lastCol; c++)
+                {
+                    var label = NormalizeText(GetCellValue(ws, r, c) ?? "");
+                    if (string.IsNullOrWhiteSpace(label)) continue;
+
+                    if (label.Contains("enlèvement") || label.Contains("enlevement"))
+                        numEnl ??= FindRightOrBelowValue(ws, r, c, lastCol);
+                    else if (label.Contains("date de collecte") || label.Contains("collecte"))
+                        dateCollecte ??= FindRightOrBelowValue(ws, r, c, lastCol);
+                }
+            }
+
+            return new EnlevementInfo(numEnl, dateCollecte);
+        }
+
+        private static string FormatEnlevementTag(EnlevementInfo info)
+        {
+            if (string.IsNullOrWhiteSpace(info.NumeroEnlevement) && string.IsNullOrWhiteSpace(info.DateCollecte))
+                return "";
+
+            if (!string.IsNullOrWhiteSpace(info.NumeroEnlevement) && !string.IsNullOrWhiteSpace(info.DateCollecte))
+                return $"Enl. {info.NumeroEnlevement.Trim()} ({info.DateCollecte.Trim()})";
+
+            return !string.IsNullOrWhiteSpace(info.NumeroEnlevement)
+                ? $"Enl. {info.NumeroEnlevement.Trim()}"
+                : $"Collecte {info.DateCollecte!.Trim()}";
+        }
         private static FormattingRules DetectFormattingAndFormattingRules(IXLWorksheet ws, int lastRow, int lastCol)
         {
             bool hdd = false;
             bool simpleFmt = false;
             bool fmt1 = false;
             bool fmt3 = false;
+            bool destruction = false;
 
-            for (int r = 1; r <= Math.Min(30, lastRow); r++)
+            for (int r = 1; r <= Math.Min(35, lastRow); r++)
             {
                 for (int c = 1; c <= lastCol; c++)
                 {
-                    var txt = GetCellValue(ws, r, c)?.ToLowerInvariant();
-                    if (string.IsNullOrWhiteSpace(txt)) continue;
+                    var raw = GetCellValue(ws, r, c);
+                    if (string.IsNullOrWhiteSpace(raw)) continue;
+
+                    var txt = NormalizeText(raw);
 
                     if (txt.Contains("enlever hdd") || txt.Contains("enlever disque"))
                         hdd = true;
@@ -321,10 +395,12 @@ namespace EcoLogistics.ExcelImportService
                         fmt1 = true;
                     else if (txt.Contains("simple formatage") || txt.Contains("formatage simple"))
                         simpleFmt = true;
+                    if(txt.Contains("destruction")) 
+                        destruction = true;
                 }
             }
 
-            return new FormattingRules(hdd, simpleFmt, fmt1, fmt3);
+            return new FormattingRules(hdd, simpleFmt, fmt1, fmt3, destruction);
         }
 
         private static Dictionary<string, (string? CodeEuralNoSpace, string? CodeDr)> ParseSummaryCodesMap(IXLWorksheet ws, int lastRow, int lastCol)
@@ -352,10 +428,14 @@ namespace EcoLogistics.ExcelImportService
 
                         foundDr = trimmed.ToUpperInvariant();
                     }
-                    else if (Regex.IsMatch(trimmed, @"^\d{2}\s*\d{2}\s*\d{2}\*$"))
+                    else if (Regex.IsMatch(trimmed, @"^\d{2}\s*\d{2}\s*\d{2}\*?$"))
                     {
-                        foundEural = Regex.Replace(trimmed, @"\s+", " ");
+                        foundEural = Regex.Replace(trimmed, @"\s+", "");
                     }
+                    //else if (Regex.IsMatch(trimmed, @"^\d{2}\s*\d{2}\s*\d{2}\*?$"))
+                    //{
+                    //    foundEural = Regex.Replace(trimmed, @"\s+", "");
+                    //}
                 }
                 if (!string.IsNullOrWhiteSpace(foundEural) || !string.IsNullOrWhiteSpace(foundDr))
                 {
@@ -412,23 +492,70 @@ namespace EcoLogistics.ExcelImportService
 
             return map;
         }
+        private static int? ResolveDiversId(List<Divers> diversList, string? diversVal)
+        {
+            if (string.IsNullOrWhiteSpace(diversVal))
+                return null;
+
+            var normDivers = NormalizeText(diversVal);
+            return diversList.FirstOrDefault(d =>
+                !string.IsNullOrWhiteSpace(d.Nom) &&
+                NormalizeText(d.Nom) == normDivers)?.Id_divers;
+        }
         private static int? ResolvePoidsId(
-            List<EcoLogistics.Models.Catalogues.Poids> poidsList,
+            List<Poids> poidsList,
             string? diversVal,
-            string? typeVal)
+            string? typeVal,
+            string? poidsRaw)
         {
             //var targetName = !string.IsNullOrWhiteSpace(diversVal) ? diversVal : typeVal;
-            if (!string.IsNullOrWhiteSpace(diversVal))
+            //if (!string.IsNullOrWhiteSpace(diversVal))
+            //{
+            //    var byDiversVal = poidsList.FirstOrDefault(p =>
+            //        !string.IsNullOrWhiteSpace(p.Designation) &&
+            //        NormalizeText(p.Designation) == NormalizeText(diversVal)
+            //        //p.Designation.Trim().Equals(diversVal.Trim(), StringComparison.OrdinalIgnoreCaseµ
+            //        );
+            //    if (byDiversVal != null) return byDiversVal.Id_poids;
+            //}
+
+            //if (!string.IsNullOrWhiteSpace(typeVal))
+            //{
+            //    var cleaned = typeVal.Replace("kg", "", StringComparison.OrdinalIgnoreCase).Replace(',', '.').Trim();
+            //    if (decimal.TryParse(cleaned, NumberStyles.Any, CultureInfo.InvariantCulture, out var val))
+            //    {
+            //        var byWeight = poidsList.FirstOrDefault(p =>
+            //            p.Poids_valeur.HasValue && Math.Abs(p.Poids_valeur.Value - val) < 0.001m);
+            //        if (byWeight != null) return byWeight.Id_poids;
+            //    }
+            //}
+            foreach (var candidate in new[] { diversVal, typeVal })
             {
-                var byDesignation = poidsList.FirstOrDefault(p =>
+                if (string.IsNullOrWhiteSpace(candidate)) continue;
+                var normCand = NormalizeText(candidate);
+
+                var exact = poidsList.FirstOrDefault(p =>
                     !string.IsNullOrWhiteSpace(p.Designation) &&
-                    p.Designation.Trim().Equals(diversVal.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (byDesignation != null) return byDesignation.Id_poids;
+                    NormalizeText(p.Designation) == normCand);
+                if (exact != null) return exact.Id_poids;
             }
 
-            if (!string.IsNullOrWhiteSpace(typeVal))
+            foreach (var candidate in new[] { diversVal, typeVal })
             {
-                var cleaned = typeVal.Replace("kg", "", StringComparison.OrdinalIgnoreCase).Replace(',', '.').Trim();
+                if (string.IsNullOrWhiteSpace(candidate)) continue;
+                var normCand = NormalizeText(candidate);
+
+                var partial = poidsList.FirstOrDefault(p =>
+                    !string.IsNullOrWhiteSpace(p.Designation) &&
+                    (NormalizeText(p.Designation).Contains(normCand) || normCand.Contains(NormalizeText(p.Designation))));
+                if (partial != null) return partial.Id_poids;
+            }
+
+            if (!string.IsNullOrWhiteSpace(poidsRaw))
+            {
+                var cleaned = poidsRaw.Replace("kg", "", StringComparison.OrdinalIgnoreCase)
+                    .Replace(',', '.')
+                    .Trim();
                 if (decimal.TryParse(cleaned, NumberStyles.Any, CultureInfo.InvariantCulture, out var val))
                 {
                     var byWeight = poidsList.FirstOrDefault(p =>
@@ -436,14 +563,13 @@ namespace EcoLogistics.ExcelImportService
                     if (byWeight != null) return byWeight.Id_poids;
                 }
             }
-
             return null;
         }
         private static string NormalizeText(string value)
         {
             var trimmed = value.Trim();
             var normalized = trimmed.Normalize(System.Text.NormalizationForm.FormD);
-            var sb = new System.Text.StringBuilder(normalized.Length);
+            var sb = new StringBuilder(normalized.Length);
 
             foreach (var ch in normalized)
             {
@@ -475,6 +601,7 @@ namespace EcoLogistics.ExcelImportService
             var cell = ws.Cell(row, col);
             if (cell.IsEmpty()) return null;
             var val = cell.GetFormattedString()?.Trim();
+
             return string.IsNullOrWhiteSpace(val) ? null : val;
         }
         private static int? ParseNullableInt(string? raw)
