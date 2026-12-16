@@ -17,8 +17,11 @@
     int selectedYear = ViewBag.SelectedYear ?? DateTime.Now.Year;
     var clientSelectList = ViewBag.ClientList as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
 
-    var enlevementCards = ViewBag.EnlevementSummaries as List<EcoLogistics.ViewModels.Produits.EnlevementSummaryItem>
-                          ?? new List<EcoLogistics.ViewModels.Produits.EnlevementSummaryItem>();
+    // var enlevementCards = ViewBag.EnlevementSummaries as List<EcoLogistics.ViewModels.Produits.EnlevementSummaryItem>
+    //                       ?? new List<EcoLogistics.ViewModels.Produits.EnlevementSummaryItem>();
+    var enlevementCards = (ViewBag.EnlevementSummaries as System.Collections.IEnumerable)?
+        .Cast<dynamic>()
+        .ToList() ?? new List<dynamic>();
 }
 
 <div class="container-fluid px-4">
